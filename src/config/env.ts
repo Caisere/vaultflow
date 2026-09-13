@@ -1,0 +1,19 @@
+import dotenv from "dotenv";
+
+dotenv.config();
+
+function checkRequiredEnvVariable(envKey: string): string {
+  const value = process.env[envKey];
+
+  if (!value) {
+    throw new Error(`Missing env variables for ${envKey}`);
+  }
+
+  return value;
+}
+
+export const env = {
+  node_env: checkRequiredEnvVariable("NODE_ENV"),
+  port: Number(checkRequiredEnvVariable("PORT")),
+  log_level: checkRequiredEnvVariable("LOG_LEVEL"),
+} as const;

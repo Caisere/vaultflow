@@ -1,10 +1,12 @@
 import { createApp } from "./app";
+import { env } from "./config/env";
+import { logger } from "./lib/logger";
 
 function serverStartUp(): void {
   const app = createApp();
 
-  app.listen("5500", () => {
-    console.log("Server is now running on PORT http://localhost:5500");
+  app.listen(env.port, () => {
+    logger.info(`Server is now running on PORT http://localhost:${env.port}`);
   });
 }
 
