@@ -16,4 +16,5 @@ export const env = {
   node_env: checkRequiredEnvVariable("NODE_ENV"),
   port: Number(checkRequiredEnvVariable("PORT")),
   log_level: checkRequiredEnvVariable("LOG_LEVEL"),
+  dbUrl: checkRequiredEnvVariable("DATABASE_URL"),
 } as const;
