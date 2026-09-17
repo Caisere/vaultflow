@@ -1,0 +1,1 @@
+CREATE INDEX idx_webhook_deliveries_status_next_attempt ON webhook_deliveries (status, next_attemp_at);
