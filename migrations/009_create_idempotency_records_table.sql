@@ -17,7 +17,7 @@ CREATE TABLE idempotency_records (
   response_body JSONB,
 
   expires_at TIMESTAMP NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
   UNIQUE(merchant_id, key)
 )

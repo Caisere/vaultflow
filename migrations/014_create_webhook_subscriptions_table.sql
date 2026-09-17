@@ -6,7 +6,7 @@ CREATE TABLE webhookd_subscriptions (
   
   event_type VARCHAR(100) NOT NULL, 
 
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
   UNIQUE(webhook_endpoints_id, event_type)
 )

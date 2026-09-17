@@ -1,0 +1,1 @@
+CREATE INDEX idx_audit_logs_merchant_created ON audit_logs (merchant_id, created_at)

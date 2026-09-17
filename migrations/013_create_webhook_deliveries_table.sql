@@ -11,7 +11,7 @@ CREATE TABLE webhook_deliveries (
     REFERENCES transactions(id),
   
   event_id UUID NOT NULL UNIQUE,
-  event_id VARCHAR(100) NOT NULL,
+  event_type VARCHAR(100) NOT NULL,
 
   payload JSONB NOT NULL,
 
@@ -25,6 +25,6 @@ CREATE TABLE webhook_deliveries (
   last_response TEXT,
   last_error TEXT,
 
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 )

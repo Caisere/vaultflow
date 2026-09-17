@@ -11,5 +11,5 @@ CREATE TABLE risk_assessments(
   reasons JSONB,
   rules_evaluated JSONB,
 
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 )

@@ -13,7 +13,7 @@ const MIGRATION_DIR = path.join(process.cwd(), "migrations");
 //
 const CREATE_MIGRATION_TABLE_SQL = `
   CREATE TABLE IF NOT EXISTS migrations (
-    id UUID PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL UNIQUE,
     executed_at TIMESTAMP NOT NULL DEFAULT NOW()
   )
