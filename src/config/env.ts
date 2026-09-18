@@ -17,4 +17,5 @@ export const env = {
   port: Number(checkRequiredEnvVariable("PORT")),
   log_level: checkRequiredEnvVariable("LOG_LEVEL"),
   dbUrl: checkRequiredEnvVariable("DATABASE_URL"),
+  ps_hash_salt: Number(checkRequiredEnvVariable("PASSWORD_HASH_SALT")),
 } as const;
