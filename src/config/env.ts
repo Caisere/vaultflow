@@ -18,4 +18,5 @@ export const env = {
   log_level: checkRequiredEnvVariable("LOG_LEVEL"),
   dbUrl: checkRequiredEnvVariable("DATABASE_URL"),
   ps_hash_salt: Number(checkRequiredEnvVariable("PASSWORD_HASH_SALT")),
+  redis_url: checkRequiredEnvVariable("REDIS_URL"),
 } as const;

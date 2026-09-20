@@ -1,13 +1,34 @@
+import { Server } from "node:http";
 import { createApp } from "./app";
 import { env } from "./config/env";
 import { logger } from "./lib/logger";
+import { disconnectRedis } from "./lib/redis";
 
-function serverStartUp(): void {
-  const app = createApp();
+async function handleShutdown(signal: string, server: Server) {
+  logger.info(`Received ${signal}. Graceful shutdown starting...`);
 
-  app.listen(env.port, () => {
-    logger.info(`Server is now running on PORT http://localhost:${env.port}`);
+  server.close(async () => {
+    logger.info("HTTP Server stopped accepting new requests.");
+
+    await disconnectRedis();
+    process.exit(0);
   });
+}
+
+async function serverStartUp(): Promise<void> {
+  try {
+    const app = createApp();
+
+    const server = app.listen(env.port, () => {
+      logger.info(`Server is now running on PORT http://localhost:${env.port}`);
+    });
+
+    process.on("SIGINT", () => handleShutdown("SIGINT", server));
+    process.on("SIGTERM", () => handleShutdown("SIGTERM", server));
+  } catch (error) {
+    logger.error({ err: error }, "Failed to start the application server");
+    process.exit(1);
+  }
 }
 
 serverStartUp();
