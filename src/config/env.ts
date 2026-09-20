@@ -19,4 +19,6 @@ export const env = {
   dbUrl: checkRequiredEnvVariable("DATABASE_URL"),
   ps_hash_salt: Number(checkRequiredEnvVariable("PASSWORD_HASH_SALT")),
   redis_url: checkRequiredEnvVariable("REDIS_URL"),
+  resend_key: checkRequiredEnvVariable("RESEND_API_KEY"),
+  welcome_otp_secret: checkRequiredEnvVariable("VERIFICATION_CODE_SECRET"),
 } as const;

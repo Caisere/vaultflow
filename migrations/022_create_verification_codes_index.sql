@@ -1,0 +1,1 @@
+CREATE INDEX idx_verification_codes_userId_status ON verification_codes (user_id, status)

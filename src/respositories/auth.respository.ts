@@ -1,5 +1,5 @@
 import { pool } from "../lib/db";
-import { User } from "../types";
+import { User, VerificationCodeData, VerificationData } from "../types";
 
 export async function findUserByEmail(email: string): Promise<User | null> {
   const result = await pool.query<User>(
@@ -29,4 +29,36 @@ export async function createUser(
   );
 
   return result.rows[0] ?? null;
+}
+
+export async function fetchVerificationData(
+  verificationId: string,
+): Promise<VerificationCodeData | null> {
+  const result = await pool.query<VerificationCodeData>(
+    `
+      SELECT id, status, expired_at
+      FROM verification_codes
+      WHERE id = $1
+    `,
+    [verificationId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function createVerification(
+  userId: string,
+  otpHash: string,
+  otpExpireAt: Date,
+): Promise<VerificationData> {
+  const result = await pool.query<VerificationData>(
+    `
+      INSERT INTO verification_codes (user_id, code_hash, expired_at)
+      VALUES ($1, $2, $3)
+      RETURNING id
+    `,
+    [userId, otpHash, otpExpireAt],
+  );
+
+  return result.rows[0];
 }
