@@ -62,3 +62,44 @@ export async function createVerification(
 
   return result.rows[0];
 }
+
+export async function getVerificationDataByUserId(
+  userId: string,
+): Promise<VerificationData | null> {
+  const result = await pool.query<VerificationData>(
+    `
+      SELECT id, status, code_hash, attempts, user_id, expired_at, created_at, verified_at
+      FROM verification_codes
+      WHERE user_id = $1 
+        AND status = 'ACTIVE'
+    `,
+    [userId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function increaseVerificationAttempts(
+  verificationId: string,
+): Promise<void> {
+  await pool.query(
+    `
+      UPDATE verification_codes
+      SET attempts = attempts + 1
+      WHERE id = $1
+    `,
+    [verificationId],
+  );
+}
+
+export async function confirmEmail(verificationId: string): Promise<void> {
+  await pool.query(
+    `
+      UPDATE verification_codes
+      SET verified_at = NOW(), 
+          status = 'USED'
+      WHERE id = $1
+    `,
+    [verificationId],
+  );
+}
