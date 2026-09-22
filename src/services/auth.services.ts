@@ -1,6 +1,12 @@
 import { AppError } from "../lib/appError";
 import { hashPassword } from "../lib/bcrypt";
-import { createUser, findUserByEmail } from "../respositories/auth.respository";
+import { generateOtp, hashOtp, otpCodeExpireAt } from "../lib/helper";
+import { userCreationVerificaitonJob } from "../queues/verificationCode.queue";
+import {
+  createUser,
+  createVerification,
+  findUserByEmail,
+} from "../respositories/auth.respository";
 import { registerSchema } from "../validations/auth.validation";
 
 export async function registerUser(
@@ -32,9 +38,27 @@ export async function registerUser(
   const hashedPassword = await hashPassword(parsedPayload.data.password);
 
   // create user
-  await createUser(
+  const user = await createUser(
     (name = parsedPayload.data.name),
     normalizedEmail,
     hashedPassword,
   );
+
+  if (!user) {
+    throw new AppError(400, "Unable to register user, please try again");
+  }
+
+  const otp = generateOtp();
+
+  const otpHash = hashOtp(otp);
+
+  const otpExpireAt = otpCodeExpireAt();
+
+  const verificationCode = await createVerification(
+    user.id,
+    otpHash,
+    otpExpireAt,
+  );
+
+  await userCreationVerificaitonJob(user.email, otp, verificationCode.id);
 }

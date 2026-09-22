@@ -14,7 +14,8 @@ authRouters.post(
 
       res.status(201).json({
         success: true,
-        message: "User Created Successfully. Please, login to continue",
+        message:
+          "Account created! We've sent a verification code to your email. Enter it below to get started.",
       });
     } catch (error) {
       next(error);

@@ -11,3 +11,23 @@ export type User = {
   status: string;
   created_at: Date;
 };
+
+export type VerificationCodeData = {
+  id: string;
+  status: string;
+  expired_at: Date;
+};
+
+export type VerificationData = VerificationCodeData & {
+  user_id: string;
+  code_hash: string;
+  attempts: number;
+  verified_at: Date;
+  created_at: Date;
+};
+
+export type UserCreationVerificaitonJobData = {
+  email: string;
+  otp: string;
+  verificationId: string;
+};
