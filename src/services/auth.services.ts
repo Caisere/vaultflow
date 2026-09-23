@@ -1,14 +1,24 @@
+import { env } from "../config/env";
 import { AppError } from "../lib/appError";
 import { hashPassword } from "../lib/bcrypt";
-import { generateOtp, hashOtp, otpCodeExpireAt } from "../lib/helper";
+import {
+  generateOtp,
+  hashOtp,
+  otpCodeExpireAt,
+  verifyOtp,
+} from "../lib/helper";
 import { userCreationVerificaitonJob } from "../queues/verificationCode.queue";
 import {
+  confirmEmail,
   createUser,
   createVerification,
   findUserByEmail,
+  getVerificationDataByUserId,
+  increaseVerificationAttempts,
 } from "../respositories/auth.respository";
 import { registerSchema } from "../validations/auth.validation";
 
+// user registration service
 export async function registerUser(
   name: string,
   email: string,
@@ -61,4 +71,42 @@ export async function registerUser(
   );
 
   await userCreationVerificaitonJob(user.email, otp, verificationCode.id);
+
+  return {
+    userId: user.id,
+    userEmail: user.email,
+  };
+}
+
+// email verification service
+export async function verifyEmail(
+  userId: string,
+  otpCode: string,
+): Promise<void> {
+  const verificationData = await getVerificationDataByUserId(userId);
+
+  if (!verificationData) {
+    throw new AppError(
+      404,
+      "Verification data not found... Please proceed to creating account",
+    );
+  }
+
+  if (verificationData.expired_at <= new Date()) {
+    throw new AppError(400, "Verification code expired");
+  }
+
+  if (verificationData.attempts > env.otp_verification_max_attepts) {
+    throw new AppError(429, "Too many verification attempts");
+  }
+
+  const validOtp = verifyOtp(otpCode, verificationData.code_hash);
+
+  if (!validOtp) {
+    await increaseVerificationAttempts(verificationData.id);
+
+    throw new AppError(400, "Invalid verification code");
+  }
+
+  await confirmEmail(verificationData.id);
 }

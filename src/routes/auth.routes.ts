@@ -1,24 +1,46 @@
 import { NextFunction, Request, Response, Router } from "express";
-import { registerUser } from "../services/auth.services";
+import { registerUser, verifyEmail } from "../services/auth.services";
 
 export const authRouters = Router();
 
-// register user
+// user registration route
 authRouters.post(
   "/register",
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { name, email, password } = req.body;
 
-      await registerUser(name, email, password);
+      const data = await registerUser(name, email, password);
 
       res.status(201).json({
         success: true,
         message:
           "Account created! We've sent a verification code to your email. Enter it below to get started.",
+        data,
       });
     } catch (error) {
       next(error);
     }
   },
 );
+
+// email code verification route
+authRouters.post(
+  "/verify-email",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { userId, otpCode } = req.body;
+
+      await verifyEmail(userId, otpCode);
+
+      res.status(201).json({
+        success: true,
+        message:
+          "Email verification successful. Proceed to login to your dashboard",
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+

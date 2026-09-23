@@ -21,4 +21,7 @@ export const env = {
   redis_url: checkRequiredEnvVariable("REDIS_URL"),
   resend_key: checkRequiredEnvVariable("RESEND_API_KEY"),
   welcome_otp_secret: checkRequiredEnvVariable("VERIFICATION_CODE_SECRET"),
+  otp_verification_max_attepts: Number(
+    checkRequiredEnvVariable("OTP_VERIFICATION_MAX_ATTEMPT"),
+  ),
 } as const;
