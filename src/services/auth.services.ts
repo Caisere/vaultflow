@@ -15,8 +15,26 @@ import {
   findUserByEmail,
   getVerificationDataByUserId,
   increaseVerificationAttempts,
+  supersededVerificationCode,
 } from "../respositories/auth.respository";
+import { VerificationData } from "../types";
 import { registerSchema } from "../validations/auth.validation";
+
+async function createVerificationCodeForUser(
+  userId: string,
+): Promise<{ otp: string; verificationData: VerificationData }> {
+  const otp = generateOtp();
+  const otpHash = hashOtp(otp);
+  const otpExpireAt = otpCodeExpireAt();
+
+  const verificationData = await createVerification(
+    userId,
+    otpHash,
+    otpExpireAt,
+  );
+
+  return { otp, verificationData };
+}
 
 // user registration service
 export async function registerUser(
@@ -58,19 +76,11 @@ export async function registerUser(
     throw new AppError(400, "Unable to register user, please try again");
   }
 
-  const otp = generateOtp();
-
-  const otpHash = hashOtp(otp);
-
-  const otpExpireAt = otpCodeExpireAt();
-
-  const verificationCode = await createVerification(
+  const { otp, verificationData } = await createVerificationCodeForUser(
     user.id,
-    otpHash,
-    otpExpireAt,
   );
 
-  await userCreationVerificaitonJob(user.email, otp, verificationCode.id);
+  await userCreationVerificaitonJob(user.email, otp, verificationData.id);
 
   return {
     userId: user.id,
@@ -109,4 +119,20 @@ export async function verifyEmail(
   }
 
   await confirmEmail(verificationData.id);
+}
+
+// email OTP code resend
+export async function resendOtpCode(
+  userId: string,
+  email: string,
+): Promise<void> {
+  const oldVerificationCode = await getVerificationDataByUserId(userId);
+
+  if (oldVerificationCode) {
+    await supersededVerificationCode(oldVerificationCode.id);
+  }
+
+  const { otp, verificationData } = await createVerificationCodeForUser(userId);
+
+  await userCreationVerificaitonJob(email, otp, verificationData.id);
 }
