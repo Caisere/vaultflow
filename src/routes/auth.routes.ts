@@ -1,5 +1,9 @@
 import { NextFunction, Request, Response, Router } from "express";
-import { registerUser, verifyEmail } from "../services/auth.services";
+import {
+  registerUser,
+  resendOtpCode,
+  verifyEmail,
+} from "../services/auth.services";
 
 export const authRouters = Router();
 
@@ -44,3 +48,22 @@ authRouters.post(
   },
 );
 
+// email resend code route
+authRouters.post(
+  "/resend-code",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { userId, email } = req.body;
+
+      await resendOtpCode(userId, email);
+
+      res.status(201).json({
+        success: true,
+        message:
+          "OTP code resend successfully, please check your email for new code",
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);

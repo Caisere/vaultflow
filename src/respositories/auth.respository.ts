@@ -97,9 +97,23 @@ export async function confirmEmail(verificationId: string): Promise<void> {
     `
       UPDATE verification_codes
       SET verified_at = NOW(), 
-          status = 'USED'
+        status = 'USED'
       WHERE id = $1
     `,
     [verificationId],
+  );
+}
+
+export async function supersededVerificationCode(
+  oldVerificationCodeId: string,
+): Promise<void> {
+  await pool.query(
+    `
+      UPDATE verification_codes
+      SET status = 'SUPERSIDED'
+      WHERE id = $1
+        AND status = 'ACTIVE'
+    `,
+    [oldVerificationCodeId],
   );
 }
