@@ -8,6 +8,7 @@ import {
   verifyOtp,
 } from "../lib/helper";
 import { userCreationVerificaitonJob } from "../queues/verificationCode.queue";
+import { userWelcomeEmailJob } from "../queues/welcome.email.queue";
 import {
   confirmEmail,
   createUser,
@@ -92,6 +93,7 @@ export async function registerUser(
 export async function verifyEmail(
   userId: string,
   otpCode: string,
+  userEmail: string,
 ): Promise<void> {
   const verificationData = await getVerificationDataByUserId(userId);
 
@@ -119,6 +121,8 @@ export async function verifyEmail(
   }
 
   await confirmEmail(verificationData.id);
+
+  await userWelcomeEmailJob(userEmail);
 }
 
 // email OTP code resend

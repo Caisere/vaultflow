@@ -33,9 +33,9 @@ authRouters.post(
   "/verify-email",
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { userId, otpCode } = req.body;
+      const { userId, userEmail, otpCode } = req.body;
 
-      await verifyEmail(userId, otpCode);
+      await verifyEmail(userId, otpCode, userEmail);
 
       res.status(201).json({
         success: true,
