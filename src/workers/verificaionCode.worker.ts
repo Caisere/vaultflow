@@ -4,7 +4,8 @@ import { bullmqConnection } from "../lib/bullmq-connection";
 import { UserCreationVerificaitonJobData } from "../types";
 import { logger } from "../lib/logger";
 import { fetchVerificationData } from "../respositories/auth.respository";
-import { SendVerificationCodeEmail } from "../lib/resend";
+import { SendEmail } from "../lib/resend";
+import { MailBody } from "../email-contents";
 
 logger.info(
   `${bgJobConstants.userCreateJob.VERIFICATION_CODE_JOB_NAME} worker started`,
@@ -33,7 +34,12 @@ export const userCreationVerificaitonWorker = new Worker(
       return;
     }
 
-    await SendVerificationCodeEmail(email, otp);
+    await SendEmail(
+      email,
+      MailBody.verificationCodeMail.subject,
+      MailBody.verificationCodeMail.html(otp),
+      "Verification",
+    );
   },
   { connection: bullmqConnection },
 );

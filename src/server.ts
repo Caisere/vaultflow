@@ -3,7 +3,7 @@ import { createApp } from "./app";
 import { env } from "./config/env";
 import { logger } from "./lib/logger";
 import { disconnectRedis } from "./lib/redis";
-import "./workers/verificaionCode.worker";
+import "./workers/index";
 
 async function handleShutdown(signal: string, server: Server) {
   logger.info(`Received ${signal}. Graceful shutdown starting...`);
