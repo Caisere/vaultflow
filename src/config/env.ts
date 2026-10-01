@@ -24,4 +24,10 @@ export const env = {
   otp_verification_max_attepts: Number(
     checkRequiredEnvVariable("OTP_VERIFICATION_MAX_ATTEMPT"),
   ),
+  jwt_access_secret: checkRequiredEnvVariable("JWT_ACCESS_SECRET"),
+  jwt_access_token_expiry: checkRequiredEnvVariable("JWT_ACCESS_TOKEN_EXPIRY"),
+  jwt_refresh_secret: checkRequiredEnvVariable("JWT_REFRESH_SECRET"),
+  jwt_refresh_token_expiry: checkRequiredEnvVariable(
+    "JWT_REFRESH_TOKEN_EXPIRY",
+  ),
 } as const;
