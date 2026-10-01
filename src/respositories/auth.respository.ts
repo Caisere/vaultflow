@@ -1,7 +1,22 @@
 import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
 import { logger } from "../lib/logger";
-import { User, VerificationCodeData, VerificationData } from "../types";
+import { DBUser, User, VerificationCodeData, VerificationData } from "../types";
+
+export async function findUserByEmailWithPassword(
+  email: string,
+): Promise<DBUser> {
+  const result = await pool.query<DBUser>(
+    `
+      SELECT id, name, password_hash, email, status, created_at
+      FROM users
+      WHERE email = $1
+    `,
+    [email],
+  );
+
+  return result.rows[0] ?? null;
+}
 
 export async function findUserByEmail(email: string): Promise<User | null> {
   const result = await pool.query<User>(

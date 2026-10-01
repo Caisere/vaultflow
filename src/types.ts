@@ -12,6 +12,10 @@ export type User = {
   created_at: Date;
 };
 
+export type DBUser = User & {
+  password_hash: string;
+};
+
 export type VerificationCodeData = {
   id: string;
   status: string;
@@ -30,4 +34,10 @@ export type UserCreationVerificaitonJobData = {
   email: string;
   otp: string;
   verificationId: string;
+};
+
+export type JwtPayload = {
+  id: string;
+  email: string;
+  status: string;
 };

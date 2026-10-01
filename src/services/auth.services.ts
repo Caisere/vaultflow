@@ -1,6 +1,6 @@
 import { env } from "../config/env";
 import { AppError } from "../lib/appError";
-import { hashPassword } from "../lib/bcrypt";
+import { comparePassword, hashPassword } from "../lib/bcrypt";
 import {
   generateOtp,
   hashOtp,
@@ -14,13 +14,14 @@ import {
   createUser,
   createVerification,
   findUserByEmail,
+  findUserByEmailWithPassword,
   findUserById,
   getVerificationDataByUserId,
   increaseVerificationAttempts,
   supersededVerificationCode,
 } from "../respositories/auth.respository";
-import { VerificationData } from "../types";
-import { registerSchema } from "../validations/auth.validation";
+import { JwtPayload, User, VerificationData } from "../types";
+import { loginSchema, registerSchema } from "../validations/auth.validation";
 
 async function createVerificationCodeForUser(
   userId: string,
@@ -148,4 +149,42 @@ export async function resendOtpCode(userId: string): Promise<void> {
   const { otp, verificationData } = await createVerificationCodeForUser(userId);
 
   await userCreationVerificaitonJob(user.email, otp, verificationData.id);
+}
+
+export async function loginUser(
+  email: string,
+  password: string,
+): Promise<JwtPayload | null> {
+  const parsedPayload = loginSchema.safeParse({ email, password });
+
+  if (!parsedPayload.success) {
+    const fieldError = parsedPayload.error.flatten().fieldErrors;
+    const errorMessages = Object.values(fieldError).flat().join(". ");
+    throw new AppError(400, errorMessages);
+  }
+
+  const normalizedEmail = parsedPayload.data.email.toLowerCase().trim();
+
+  const user = await findUserByEmailWithPassword(normalizedEmail);
+
+  if (!user || !user.password_hash) {
+    throw new AppError(404, "Invalid email or password");
+  }
+
+  const confirmPassword = await comparePassword(
+    parsedPayload.data.password,
+    user.password_hash,
+  );
+
+  if (!confirmPassword) {
+    throw new AppError(404, "Invalid email or password");
+  }
+
+  const data = {
+    id: user.id,
+    email: user.email,
+    status: user.status,
+  };
+
+  return data;
 }

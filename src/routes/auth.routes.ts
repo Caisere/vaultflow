@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response, Router } from "express";
 import {
+  loginUser,
   registerUser,
   resendOtpCode,
   verifyEmail,
@@ -68,3 +69,18 @@ authRouters.post(
     }
   },
 );
+
+authRouters.post("/login", async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+
+    await loginUser(email, password);
+
+    res.status(201).json({
+      success: true,
+      message: "Welcome",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
