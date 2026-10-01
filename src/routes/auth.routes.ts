@@ -4,6 +4,7 @@ import {
   resendOtpCode,
   verifyEmail,
 } from "../services/auth.services";
+import { success } from "zod";
 
 export const authRouters = Router();
 
@@ -33,9 +34,9 @@ authRouters.post(
   "/verify-email",
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { userId, userEmail, otpCode } = req.body;
+      const { userId, otpCode } = req.body;
 
-      await verifyEmail(userId, otpCode, userEmail);
+      await verifyEmail(userId, otpCode);
 
       res.status(201).json({
         success: true,
@@ -53,9 +54,9 @@ authRouters.post(
   "/resend-code",
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { userId, email } = req.body;
+      const { userId } = req.body;
 
-      await resendOtpCode(userId, email);
+      await resendOtpCode(userId);
 
       res.status(201).json({
         success: true,

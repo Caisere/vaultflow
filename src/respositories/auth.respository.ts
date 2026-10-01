@@ -1,4 +1,6 @@
+import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
+import { logger } from "../lib/logger";
 import { User, VerificationCodeData, VerificationData } from "../types";
 
 export async function findUserByEmail(email: string): Promise<User | null> {
@@ -9,6 +11,19 @@ export async function findUserByEmail(email: string): Promise<User | null> {
       WHERE email = $1
     `,
     [email],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function findUserById(userId: string): Promise<User | null> {
+  const result = await pool.query<User>(
+    `
+      SELECT id, name, email, status, created_at
+      FROM users
+      WHERE id = $1
+    `,
+    [userId],
   );
 
   return result.rows[0] ?? null;
@@ -92,16 +107,49 @@ export async function increaseVerificationAttempts(
   );
 }
 
-export async function confirmEmail(verificationId: string): Promise<void> {
-  await pool.query(
-    `
+export async function confirmEmail(
+  verificationId: string,
+  userId: string,
+): Promise<void> {
+  if (!verificationId || !userId) {
+    throw new AppError(404, "MISSING_REQUIRED_PARAMETERS");
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const verificationResult = await client.query(
+      `
       UPDATE verification_codes
       SET verified_at = NOW(), 
         status = 'USED'
-      WHERE id = $1
+      WHERE id = $1::uuid AND status = 'ACTIVE'
     `,
-    [verificationId],
-  );
+      [verificationId],
+    );
+
+    if (verificationResult.rowCount === 0) {
+      throw new AppError(400, "INVALID_OR_EXPIRED_TOKEN");
+    }
+
+    await client.query(
+      `
+      UPDATE users
+      SET email_verified_at = NOW(), 
+        updated_at = NOW()
+      WHERE id = $1::uuid
+    `,
+      [userId],
+    );
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw new AppError(500, "Email confirmation failed");
+  } finally {
+    client.release();
+  }
 }
 
 export async function supersededVerificationCode(

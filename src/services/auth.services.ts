@@ -14,6 +14,7 @@ import {
   createUser,
   createVerification,
   findUserByEmail,
+  findUserById,
   getVerificationDataByUserId,
   increaseVerificationAttempts,
   supersededVerificationCode,
@@ -93,8 +94,13 @@ export async function registerUser(
 export async function verifyEmail(
   userId: string,
   otpCode: string,
-  userEmail: string,
 ): Promise<void> {
+  const user = await findUserById(userId);
+
+  if (!user) {
+    throw new AppError(404, "email verification failed - user not found");
+  }
+
   const verificationData = await getVerificationDataByUserId(userId);
 
   if (!verificationData) {
@@ -120,16 +126,19 @@ export async function verifyEmail(
     throw new AppError(400, "Invalid verification code");
   }
 
-  await confirmEmail(verificationData.id);
+  await confirmEmail(verificationData.id, verificationData.user_id);
 
-  await userWelcomeEmailJob(userEmail);
+  await userWelcomeEmailJob(user.email);
 }
 
 // email OTP code resend
-export async function resendOtpCode(
-  userId: string,
-  email: string,
-): Promise<void> {
+export async function resendOtpCode(userId: string): Promise<void> {
+  const user = await findUserById(userId);
+
+  if (!user) {
+    throw new AppError(404, "resend-code failed - user not found");
+  }
+
   const oldVerificationCode = await getVerificationDataByUserId(userId);
 
   if (oldVerificationCode) {
@@ -138,5 +147,5 @@ export async function resendOtpCode(
 
   const { otp, verificationData } = await createVerificationCodeForUser(userId);
 
-  await userCreationVerificaitonJob(email, otp, verificationData.id);
+  await userCreationVerificaitonJob(user.email, otp, verificationData.id);
 }
