@@ -120,7 +120,7 @@ export async function verifyEmail(
     throw new AppError(400, "Invalid verification code");
   }
 
-  await confirmEmail(verificationData.id);
+  await confirmEmail(verificationData.id, verificationData.user_id);
 
   await userWelcomeEmailJob(userEmail);
 }
