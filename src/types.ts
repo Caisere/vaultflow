@@ -14,6 +14,7 @@ export type User = {
 
 export type DBUser = User & {
   password_hash: string;
+  email_verified_at: Date;
 };
 
 export type VerificationCodeData = {

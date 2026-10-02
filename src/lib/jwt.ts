@@ -37,7 +37,11 @@ export function signAccessToken(payload: JwtPayload): string {
 // sign refresh token
 // ===================
 export function signRefreshToken(payload: JwtPayload): string {
-  return jwt.sign(payload, env.jwt_refresh_secret, jwtRefreshOptions);
+  return jwt.sign(
+    { ...payload, jti: crypto.randomUUID() },
+    env.jwt_refresh_secret,
+    jwtRefreshOptions,
+  );
 }
 
 // ======================================

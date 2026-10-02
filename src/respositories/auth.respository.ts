@@ -13,7 +13,7 @@ export async function findUserByEmailWithPassword(
 ): Promise<DBUser> {
   const result = await pool.query<DBUser>(
     `
-      SELECT id, name, password_hash, email, status, created_at
+      SELECT id, name, password_hash, email, status, created_at, email_verified_at
       FROM users
       WHERE email = $1
     `,
@@ -137,7 +137,7 @@ export async function confirmEmail(
 
   const client = await pool.connect();
   try {
-    await client.query("BEGIN");      
+    await client.query("BEGIN");
 
     const verificationResult = await client.query(
       `

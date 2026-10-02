@@ -183,6 +183,20 @@ export async function loginUser(email: string, password: string) {
     throw new AppError(400, "Invalid email or password");
   }
 
+  if (user.status === "SUSPENDED" || user.status === "INACTIVE") {
+    throw new AppError(
+      403,
+      "Account is not active. Please verify your email or contact support.",
+    );
+  }
+
+  if (!user.email_verified_at) {
+    throw new AppError(
+      403,
+      "Your account hasn't been verified yet. Please verify your email to continue.",
+    );
+  }
+
   const isPasswordValid = await comparePassword(
     parsedPayload.data.password,
     user.password_hash,
