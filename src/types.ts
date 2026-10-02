@@ -41,3 +41,26 @@ export type JwtPayload = {
   email: string;
   status: string;
 };
+
+export type RefreshSession = {
+  id: string;
+  user_id: string;
+  family_id: string;
+  token_hash: string;
+  expires_at: Date;
+  absolute_expires_at: Date;
+  revoked_at: Date;
+  created_at: Date;
+};
+
+export type BuildRefreshSessionDataParams = {
+  refreshToken: string;
+  familyId?: string;
+};
+
+export type RefreshSessionData = {
+  refreshTokenHash: string;
+  expiresAt: Date;
+  absoluteExpiresAt: Date;
+  familyId: string;
+};

@@ -6,10 +6,13 @@ import {
   verifyEmail,
 } from "../services/auth.services";
 import { success } from "zod";
+import { setAuthCookies } from "../lib/cookies";
 
 export const authRouters = Router();
 
+// ========================
 // user registration route
+// ========================
 authRouters.post(
   "/register",
   async (req: Request, res: Response, next: NextFunction) => {
@@ -18,7 +21,7 @@ authRouters.post(
 
       const data = await registerUser(name, email, password);
 
-      res.status(201).json({
+      res.status(200).json({
         success: true,
         message:
           "Account created! We've sent a verification code to your email. Enter it below to get started.",
@@ -30,7 +33,9 @@ authRouters.post(
   },
 );
 
+// ==============================
 // email code verification route
+// ==============================
 authRouters.post(
   "/verify-email",
   async (req: Request, res: Response, next: NextFunction) => {
@@ -50,7 +55,9 @@ authRouters.post(
   },
 );
 
+// ========================
 // email resend code route
+// ========================
 authRouters.post(
   "/resend-code",
   async (req: Request, res: Response, next: NextFunction) => {
@@ -70,11 +77,24 @@ authRouters.post(
   },
 );
 
+// =================
+// user login route
+// =================
 authRouters.post("/login", async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    await loginUser(email, password);
+    const { accessToken, refreshToken, csrfToken } = await loginUser(
+      email,
+      password,
+    );
+
+    setAuthCookies({
+      res,
+      accessToken,
+      refreshToken,
+      csrfToken,
+    });
 
     res.status(201).json({
       success: true,

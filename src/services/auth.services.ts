@@ -1,6 +1,7 @@
 import { env } from "../config/env";
 import { AppError } from "../lib/appError";
 import { comparePassword, hashPassword } from "../lib/bcrypt";
+import { generateAuthToken } from "../lib/cookies";
 import {
   generateOtp,
   hashOtp,
@@ -11,6 +12,7 @@ import { userCreationVerificaitonJob } from "../queues/verificationCode.queue";
 import { userWelcomeEmailJob } from "../queues/welcome.email.queue";
 import {
   confirmEmail,
+  createRefreshSession,
   createUser,
   createVerification,
   findUserByEmail,
@@ -20,9 +22,13 @@ import {
   increaseVerificationAttempts,
   supersededVerificationCode,
 } from "../respositories/auth.respository";
-import { JwtPayload, User, VerificationData } from "../types";
+import { VerificationData } from "../types";
 import { loginSchema, registerSchema } from "../validations/auth.validation";
+import { buildRefreshSessionData } from "../lib/jwt";
 
+// =====================================
+// create verfication-code service
+// =====================================
 async function createVerificationCodeForUser(
   userId: string,
 ): Promise<{ otp: string; verificationData: VerificationData }> {
@@ -39,7 +45,9 @@ async function createVerificationCodeForUser(
   return { otp, verificationData };
 }
 
+// ==================================
 // user registration service
+// ==================================
 export async function registerUser(
   name: string,
   email: string,
@@ -91,7 +99,9 @@ export async function registerUser(
   };
 }
 
+// ===================================
 // email verification service
+// ===================================
 export async function verifyEmail(
   userId: string,
   otpCode: string,
@@ -132,7 +142,9 @@ export async function verifyEmail(
   await userWelcomeEmailJob(user.email);
 }
 
+// =================================
 // email OTP code resend
+// =================================
 export async function resendOtpCode(userId: string): Promise<void> {
   const user = await findUserById(userId);
 
@@ -151,10 +163,10 @@ export async function resendOtpCode(userId: string): Promise<void> {
   await userCreationVerificaitonJob(user.email, otp, verificationData.id);
 }
 
-export async function loginUser(
-  email: string,
-  password: string,
-): Promise<JwtPayload | null> {
+// =================================
+// login service
+// =================================
+export async function loginUser(email: string, password: string) {
   const parsedPayload = loginSchema.safeParse({ email, password });
 
   if (!parsedPayload.success) {
@@ -168,15 +180,15 @@ export async function loginUser(
   const user = await findUserByEmailWithPassword(normalizedEmail);
 
   if (!user || !user.password_hash) {
-    throw new AppError(404, "Invalid email or password");
+    throw new AppError(400, "Invalid email or password");
   }
 
-  const confirmPassword = await comparePassword(
+  const isPasswordValid = await comparePassword(
     parsedPayload.data.password,
     user.password_hash,
   );
 
-  if (!confirmPassword) {
+  if (!isPasswordValid) {
     throw new AppError(404, "Invalid email or password");
   }
 
@@ -186,5 +198,26 @@ export async function loginUser(
     status: user.status,
   };
 
-  return data;
+  const { accessToken, refreshToken, csrfToken } = generateAuthToken(data);
+
+  const { refreshTokenHash, expiresAt, absoluteExpiresAt, familyId } =
+    buildRefreshSessionData({ refreshToken });
+
+  const refreshSession = await createRefreshSession(
+    data.id,
+    familyId,
+    refreshTokenHash,
+    expiresAt,
+    absoluteExpiresAt,
+  );
+
+  if (!refreshSession) {
+    throw new AppError(500, "Unable to create user session");
+  }
+
+  return {
+    accessToken,
+    refreshToken,
+    csrfToken,
+  };
 }

@@ -1,7 +1,12 @@
 import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
-import { logger } from "../lib/logger";
-import { DBUser, User, VerificationCodeData, VerificationData } from "../types";
+import {
+  DBUser,
+  RefreshSession,
+  User,
+  VerificationCodeData,
+  VerificationData,
+} from "../types";
 
 export async function findUserByEmailWithPassword(
   email: string,
@@ -132,7 +137,7 @@ export async function confirmEmail(
 
   const client = await pool.connect();
   try {
-    await client.query("BEGIN");
+    await client.query("BEGIN");      
 
     const verificationResult = await client.query(
       `
@@ -179,4 +184,23 @@ export async function supersededVerificationCode(
     `,
     [oldVerificationCodeId],
   );
+}
+
+export async function createRefreshSession(
+  userId: string,
+  familyId: string,
+  refreshTokenHash: string,
+  expiresAt: Date,
+  absoluteExpiresAt: Date,
+): Promise<RefreshSession> {
+  const result = await pool.query(
+    `
+      INSERT INTO refresh_sessions (user_id, family_id, token_hash, expires_at, absolute_expires_at)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, user_id, family_id, token_hash, expires_at, absolute_expires_at, revoked_at, created_at
+    `,
+    [userId, familyId, refreshTokenHash, expiresAt, absoluteExpiresAt],
+  );
+
+  return result.rows[0] ?? null;
 }
