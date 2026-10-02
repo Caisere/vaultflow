@@ -1,7 +1,27 @@
 import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
-import { logger } from "../lib/logger";
-import { User, VerificationCodeData, VerificationData } from "../types";
+import {
+  DBUser,
+  RefreshSession,
+  User,
+  VerificationCodeData,
+  VerificationData,
+} from "../types";
+
+export async function findUserByEmailWithPassword(
+  email: string,
+): Promise<DBUser> {
+  const result = await pool.query<DBUser>(
+    `
+      SELECT id, name, password_hash, email, status, created_at, email_verified_at
+      FROM users
+      WHERE email = $1
+    `,
+    [email],
+  );
+
+  return result.rows[0] ?? null;
+}
 
 export async function findUserByEmail(email: string): Promise<User | null> {
   const result = await pool.query<User>(
@@ -164,4 +184,23 @@ export async function supersededVerificationCode(
     `,
     [oldVerificationCodeId],
   );
+}
+
+export async function createRefreshSession(
+  userId: string,
+  familyId: string,
+  refreshTokenHash: string,
+  expiresAt: Date,
+  absoluteExpiresAt: Date,
+): Promise<RefreshSession> {
+  const result = await pool.query(
+    `
+      INSERT INTO refresh_sessions (user_id, family_id, token_hash, expires_at, absolute_expires_at)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, user_id, family_id, token_hash, expires_at, absolute_expires_at, revoked_at, created_at
+    `,
+    [userId, familyId, refreshTokenHash, expiresAt, absoluteExpiresAt],
+  );
+
+  return result.rows[0] ?? null;
 }

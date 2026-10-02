@@ -12,8 +12,12 @@ const passwordSchema = z
 
 const registerSchema = z.object({
   name: z.string(),
-  email: z.email("email is required").toLowerCase(),
+  email: z.email("Please enter a valid email address"),
   password: passwordSchema,
 });
 
-export { registerSchema };
+const loginSchema = z.object({
+  email: registerSchema.shape.email,
+  password: z.string().min(1, "Password is required"),
+});
+export { registerSchema, loginSchema };

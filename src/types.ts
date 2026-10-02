@@ -12,6 +12,11 @@ export type User = {
   created_at: Date;
 };
 
+export type DBUser = User & {
+  password_hash: string;
+  email_verified_at: Date;
+};
+
 export type VerificationCodeData = {
   id: string;
   status: string;
@@ -30,4 +35,33 @@ export type UserCreationVerificaitonJobData = {
   email: string;
   otp: string;
   verificationId: string;
+};
+
+export type JwtPayload = {
+  id: string;
+  email: string;
+  status: string;
+};
+
+export type RefreshSession = {
+  id: string;
+  user_id: string;
+  family_id: string;
+  token_hash: string;
+  expires_at: Date;
+  absolute_expires_at: Date;
+  revoked_at: Date;
+  created_at: Date;
+};
+
+export type BuildRefreshSessionDataParams = {
+  refreshToken: string;
+  familyId?: string;
+};
+
+export type RefreshSessionData = {
+  refreshTokenHash: string;
+  expiresAt: Date;
+  absoluteExpiresAt: Date;
+  familyId: string;
 };

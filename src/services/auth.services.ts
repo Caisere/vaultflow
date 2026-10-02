@@ -1,6 +1,7 @@
 import { env } from "../config/env";
 import { AppError } from "../lib/appError";
-import { hashPassword } from "../lib/bcrypt";
+import { comparePassword, hashPassword } from "../lib/bcrypt";
+import { generateAuthToken } from "../lib/cookies";
 import {
   generateOtp,
   hashOtp,
@@ -11,17 +12,23 @@ import { userCreationVerificaitonJob } from "../queues/verificationCode.queue";
 import { userWelcomeEmailJob } from "../queues/welcome.email.queue";
 import {
   confirmEmail,
+  createRefreshSession,
   createUser,
   createVerification,
   findUserByEmail,
+  findUserByEmailWithPassword,
   findUserById,
   getVerificationDataByUserId,
   increaseVerificationAttempts,
   supersededVerificationCode,
 } from "../respositories/auth.respository";
 import { VerificationData } from "../types";
-import { registerSchema } from "../validations/auth.validation";
+import { loginSchema, registerSchema } from "../validations/auth.validation";
+import { buildRefreshSessionData } from "../lib/jwt";
 
+// =====================================
+// create verfication-code service
+// =====================================
 async function createVerificationCodeForUser(
   userId: string,
 ): Promise<{ otp: string; verificationData: VerificationData }> {
@@ -38,7 +45,9 @@ async function createVerificationCodeForUser(
   return { otp, verificationData };
 }
 
+// ==================================
 // user registration service
+// ==================================
 export async function registerUser(
   name: string,
   email: string,
@@ -90,7 +99,9 @@ export async function registerUser(
   };
 }
 
+// ===================================
 // email verification service
+// ===================================
 export async function verifyEmail(
   userId: string,
   otpCode: string,
@@ -131,7 +142,9 @@ export async function verifyEmail(
   await userWelcomeEmailJob(user.email);
 }
 
+// =================================
 // email OTP code resend
+// =================================
 export async function resendOtpCode(userId: string): Promise<void> {
   const user = await findUserById(userId);
 
@@ -148,4 +161,77 @@ export async function resendOtpCode(userId: string): Promise<void> {
   const { otp, verificationData } = await createVerificationCodeForUser(userId);
 
   await userCreationVerificaitonJob(user.email, otp, verificationData.id);
+}
+
+// =================================
+// login service
+// =================================
+export async function loginUser(email: string, password: string) {
+  const parsedPayload = loginSchema.safeParse({ email, password });
+
+  if (!parsedPayload.success) {
+    const fieldError = parsedPayload.error.flatten().fieldErrors;
+    const errorMessages = Object.values(fieldError).flat().join(". ");
+    throw new AppError(400, errorMessages);
+  }
+
+  const normalizedEmail = parsedPayload.data.email.toLowerCase().trim();
+
+  const user = await findUserByEmailWithPassword(normalizedEmail);
+
+  if (!user || !user.password_hash) {
+    throw new AppError(400, "Invalid email or password");
+  }
+
+  if (user.status === "SUSPENDED" || user.status === "INACTIVE") {
+    throw new AppError(
+      403,
+      "Account is not active. Please verify your email or contact support.",
+    );
+  }
+
+  if (!user.email_verified_at) {
+    throw new AppError(
+      403,
+      "Your account hasn't been verified yet. Please verify your email to continue.",
+    );
+  }
+
+  const isPasswordValid = await comparePassword(
+    parsedPayload.data.password,
+    user.password_hash,
+  );
+
+  if (!isPasswordValid) {
+    throw new AppError(404, "Invalid email or password");
+  }
+
+  const data = {
+    id: user.id,
+    email: user.email,
+    status: user.status,
+  };
+
+  const { accessToken, refreshToken, csrfToken } = generateAuthToken(data);
+
+  const { refreshTokenHash, expiresAt, absoluteExpiresAt, familyId } =
+    buildRefreshSessionData({ refreshToken });
+
+  const refreshSession = await createRefreshSession(
+    data.id,
+    familyId,
+    refreshTokenHash,
+    expiresAt,
+    absoluteExpiresAt,
+  );
+
+  if (!refreshSession) {
+    throw new AppError(500, "Unable to create user session");
+  }
+
+  return {
+    accessToken,
+    refreshToken,
+    csrfToken,
+  };
 }
