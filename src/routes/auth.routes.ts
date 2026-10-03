@@ -5,7 +5,6 @@ import {
   resendOtpCode,
   verifyEmail,
 } from "../services/auth.services";
-import { success } from "zod";
 import { setAuthCookies } from "../lib/cookies";
 
 export const authRouters = Router();

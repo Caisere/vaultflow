@@ -1,4 +1,5 @@
-import z from "zod";
+// import z from "zod";
+import { z } from "../lib/zod";
 
 const passwordSchema = z
   .string()
@@ -11,9 +12,11 @@ const passwordSchema = z
   );
 
 const registerSchema = z.object({
-  name: z.string(),
-  email: z.email("Please enter a valid email address"),
-  password: passwordSchema,
+  name: z.string().openapi({ example: "Omoshola E" }),
+  email: z
+    .email("Please enter a valid email address")
+    .openapi({ example: "ada@example.com" }),
+  password: passwordSchema.openapi({ example: "Password$1" }),
 });
 
 const loginSchema = z.object({
