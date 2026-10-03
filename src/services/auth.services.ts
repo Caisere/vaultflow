@@ -84,7 +84,7 @@ export async function registerUser(
   );
 
   if (!user) {
-    throw new AppError(400, "Unable to register user, please try again");
+    throw new AppError(500, "Unable to register user, please try again");
   }
 
   const { otp, verificationData } = await createVerificationCodeForUser(

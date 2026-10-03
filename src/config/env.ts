@@ -44,4 +44,5 @@ export const env = {
   absolute_session_lifetime_ms: Number(
     checkRequiredEnvVariable("ABSOLUTE_SESSION_LIFETIME_MS"),
   ),
+  api_url: checkRequiredEnvVariable("API_URL"),
 } as const;
