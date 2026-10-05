@@ -42,6 +42,10 @@ async function createVerificationCodeForUser(
     otpExpireAt,
   );
 
+  if (!verificationData) {
+    throw new AppError(500, "Server Error: failed to create verification code");
+  }
+
   return { otp, verificationData };
 }
 
@@ -180,7 +184,7 @@ export async function loginUser(email: string, password: string) {
   const user = await findUserByEmailWithPassword(normalizedEmail);
 
   if (!user || !user.password_hash) {
-    throw new AppError(400, "Invalid email or password");
+    throw new AppError(401, "Invalid email or password");
   }
 
   if (user.status === "SUSPENDED" || user.status === "INACTIVE") {
@@ -203,7 +207,7 @@ export async function loginUser(email: string, password: string) {
   );
 
   if (!isPasswordValid) {
-    throw new AppError(404, "Invalid email or password");
+    throw new AppError(401, "Invalid email or password");
   }
 
   const data = {

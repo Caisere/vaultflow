@@ -13,3 +13,15 @@ registry.registerComponent("securitySchemes", "refreshCookie", {
   in: "cookie",
   name: "refresh_token",
 });
+
+registry.registerComponent("securitySchemes", "csrfCookie", {
+  type: "apiKey",
+  in: "cookie",
+  name: "csrf_token",
+});
+
+// registry.registerComponent("securitySchemes", "refreshCookie", {
+//   type: "apiKey",
+//   in: "cookie",
+//   name: "refresh_token",
+// });

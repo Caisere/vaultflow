@@ -19,8 +19,16 @@ const registerSchema = z.object({
   password: passwordSchema.openapi({ example: "Password$1" }),
 });
 
+export const verifyEmailSchema = z.object({
+  userId: z.string().openapi({ example: "dfe232-2dede7-9......" }),
+  otpCode: z.string().openapi({ example: "222222" }),
+});
+
 const loginSchema = z.object({
   email: registerSchema.shape.email,
-  password: z.string().min(1, "Password is required"),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .openapi({ example: "Password@124" }),
 });
 export { registerSchema, loginSchema };

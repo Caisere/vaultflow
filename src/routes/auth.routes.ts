@@ -20,7 +20,7 @@ authRouters.post(
 
       const data = await registerUser(name, email, password);
 
-      res.status(200).json({
+      res.status(201).json({
         success: true,
         message:
           "Account created! We've sent a verification code to your email. Enter it below to get started.",
@@ -95,7 +95,7 @@ authRouters.post("/login", async (req, res, next) => {
       csrfToken,
     });
 
-    res.status(201).json({
+    res.status(200).json({
       success: true,
       message: "Welcome",
     });

@@ -1,6 +1,15 @@
 import { ErrorSchema, json, ValidationSchema } from "../common";
 import { registry } from "../registry";
-import { RegisterRequestResponseData, RegisterSchema } from "./auth.schema";
+import {
+  LoginRequestResponseData,
+  LoginSchema,
+  RegisterRequestResponseData,
+  RegisterSchema,
+  ResendVerificationRequestResponseData,
+  ResendVerificationSchema,
+  VerifyEmailRequestResponseData,
+  VerifyEmailSchema,
+} from "./auth.schema";
 
 registry.registerPath({
   method: "post",
@@ -28,6 +37,126 @@ registry.registerPath({
     },
     500: {
       description: "Server Error",
+      content: json(ErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "api/v1/auth/verify-email",
+  operationId: "Verify Email",
+  tags: ["Auth"],
+  summary: "Verify newly register user email",
+  description:
+    "On success, the email address on the newly register user get verified, and can proceed to application login and access main functionalities of the app",
+  request: {
+    body: {
+      required: true,
+      content: json(VerifyEmailSchema),
+    },
+  },
+  responses: {
+    200: {
+      description:
+        "User Email get verified and email_verified_at is updated to the timestamp of when it was verified",
+      content: json(VerifyEmailRequestResponseData),
+    },
+    400: {
+      description: "Verification code expired",
+      content: json(ErrorSchema),
+    },
+    404: {
+      description: "email verification failed - user not found",
+      content: json(ErrorSchema),
+    },
+    429: {
+      description: "Too many verification attempts",
+      content: json(ErrorSchema),
+    },
+    500: {
+      description: "Server Error",
+      content: json(ErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "api/v1/auth/resend-code",
+  tags: ["Auth"],
+  operationId: "resend-verification code",
+  summary: "Get new verification when verification code expired",
+  description:
+    "When verification code expires, this endpoint give user ability to request for new verification and the old verification code status changes status",
+  request: {
+    body: {
+      required: true,
+      content: json(ResendVerificationSchema),
+    },
+  },
+  responses: {
+    200: {
+      description:
+        "OTP code resend successfully, please check your email for new code",
+      content: json(ResendVerificationRequestResponseData),
+    },
+    // 400: {
+    //   description: "Verification code expired",
+    //   content: json(ErrorSchema),
+    // },
+    404: {
+      description: "resend-code failed - user not found",
+      content: json(ErrorSchema),
+    },
+    500: {
+      description: "Server Error: failed to create verification code",
+      content: json(ErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "api/v1/auth/login",
+  operationId: "login",
+  tags: ["Auth"],
+  summary: "Log in and start session",
+  description:
+    "On success, sets the access_token, refresh_token and csrf_token cookies",
+  request: {
+    body: {
+      required: true,
+      content: json(LoginSchema),
+    },
+  },
+  responses: {
+    200: {
+      description: "Logged In. Session cookies are set",
+      headers: {
+        "Set-Cookie": {
+          description: "Session cookies",
+          schema: {
+            type: "string",
+          },
+        },
+      },
+      content: json(LoginRequestResponseData),
+    },
+    400: {
+      description: "Validation failed",
+      content: json(ValidationSchema),
+    },
+    401: {
+      description: "Wrong email and password",
+      content: json(ErrorSchema),
+    },
+    403: {
+      description: "Email not verified or account suspended/inactive",
+      content: json(ErrorSchema),
+    },
+    500: {
+      description: "Unable to create user session",
       content: json(ErrorSchema),
     },
   },
