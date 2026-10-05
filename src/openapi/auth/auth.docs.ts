@@ -1,6 +1,8 @@
 import { ErrorSchema, json, ValidationSchema } from "../common";
 import { registry } from "../registry";
 import {
+  LoginRequestResponseData,
+  LoginSchema,
   RegisterRequestResponseData,
   RegisterSchema,
   ResendVerificationRequestResponseData,
@@ -109,6 +111,52 @@ registry.registerPath({
     },
     500: {
       description: "Server Error: failed to create verification code",
+      content: json(ErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "api/v1/auth/login",
+  operationId: "login",
+  tags: ["Auth"],
+  summary: "Log in and start session",
+  description:
+    "On success, sets the access_token, refresh_token and csrf_token cookies",
+  request: {
+    body: {
+      required: true,
+      content: json(LoginSchema),
+    },
+  },
+  responses: {
+    200: {
+      description: "Logged In. Session cookies are set",
+      headers: {
+        "Set-Cookie": {
+          description: "Session cookies",
+          schema: {
+            type: "string",
+          },
+        },
+      },
+      content: json(LoginRequestResponseData),
+    },
+    400: {
+      description: "Validation failed",
+      content: json(ValidationSchema),
+    },
+    401: {
+      description: "Wrong email and password",
+      content: json(ErrorSchema),
+    },
+    403: {
+      description: "Email not verified or account suspended/inactive",
+      content: json(ErrorSchema),
+    },
+    500: {
+      description: "Unable to create user session",
       content: json(ErrorSchema),
     },
   },

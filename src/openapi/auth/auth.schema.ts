@@ -1,4 +1,5 @@
 import {
+  loginSchema,
   registerSchema,
   verifyEmailSchema,
 } from "../../validations/auth.validation";
@@ -10,7 +11,7 @@ export const VerifyEmailSchema =
 export const ResendVerificationSchema = z.object({
   userId: z.string().openapi({ example: "dfe232-2dede7-9......" }),
 });
-
+export const LoginSchema = loginSchema.openapi("LoginRequest");
 
 export const RegisterRequestResponseData = z
   .object({
@@ -18,6 +19,13 @@ export const RegisterRequestResponseData = z
     userEmail: z.string(),
   })
   .openapi("RegisterRequestResponseData");
+
+export const LoginRequestResponseData = z
+  .object({
+    success: z.boolean(),
+    message: z.string(),
+  })
+  .openapi("LoginRequestResponseData");
 
 export const VerifyEmailRequestResponseData = z
   .object({
