@@ -95,7 +95,7 @@ authRouters.post("/login", async (req, res, next) => {
       csrfToken,
     });
 
-    res.status(201).json({
+    res.status(200).json({
       success: true,
       message: "Welcome",
     });

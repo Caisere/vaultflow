@@ -1,6 +1,7 @@
 import { OpenApiGeneratorV31 } from "@asteasolutions/zod-to-openapi";
 import { registry } from "./registry";
 import "./auth/auth.docs";
+import "./health/health.docs";
 import { env } from "../config/env";
 
 export function buildOpenApiDoc() {
