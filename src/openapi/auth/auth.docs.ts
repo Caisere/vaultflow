@@ -3,6 +3,8 @@ import { registry } from "../registry";
 import {
   RegisterRequestResponseData,
   RegisterSchema,
+  ResendVerificationRequestResponseData,
+  ResendVerificationSchema,
   VerifyEmailRequestResponseData,
   VerifyEmailSchema,
 } from "./auth.schema";
@@ -72,6 +74,41 @@ registry.registerPath({
     },
     500: {
       description: "Server Error",
+      content: json(ErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "api/v1/auth/resend-code",
+  tags: ["Auth"],
+  operationId: "resend-verification code",
+  summary: "Get new verification when verification code expired",
+  description:
+    "When verification code expires, this endpoint give user ability to request for new verification and the old verification code status changes status",
+  request: {
+    body: {
+      required: true,
+      content: json(ResendVerificationSchema),
+    },
+  },
+  responses: {
+    200: {
+      description:
+        "OTP code resend successfully, please check your email for new code",
+      content: json(ResendVerificationRequestResponseData),
+    },
+    // 400: {
+    //   description: "Verification code expired",
+    //   content: json(ErrorSchema),
+    // },
+    404: {
+      description: "resend-code failed - user not found",
+      content: json(ErrorSchema),
+    },
+    500: {
+      description: "Server Error: failed to create verification code",
       content: json(ErrorSchema),
     },
   },

@@ -42,6 +42,10 @@ async function createVerificationCodeForUser(
     otpExpireAt,
   );
 
+  if (!verificationData) {
+    throw new AppError(500, "Server Error: failed to create verification code");
+  }
+
   return { otp, verificationData };
 }
 
