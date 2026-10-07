@@ -16,6 +16,7 @@ import {
   createRefreshSession,
   createUser,
   createVerification,
+  fetchCurrentUser,
   findSessionByTokenHash,
   findUserByEmail,
   findUserByEmailWithPassword,
@@ -26,7 +27,7 @@ import {
   revokeFamily,
   supersededVerificationCode,
 } from "../respositories/auth.respository";
-import { VerificationData } from "../types";
+import { User, VerificationData } from "../types";
 import { loginSchema, registerSchema } from "../validations/auth.validation";
 import { buildRefreshSessionData } from "../lib/jwt";
 import { RefreshPaylaod } from "../routes/auth.routes";
@@ -323,4 +324,18 @@ export async function refreshSession(
   } finally {
     client.release();
   }
+}
+
+// =========================
+// get current user service
+// =========================
+
+export async function getCurrentUser(userId: string): Promise<User> {
+  const user = await fetchCurrentUser(userId);
+
+  if (!user) {
+    throw new AppError(404, "User not found");
+  }
+
+  return user;
 }

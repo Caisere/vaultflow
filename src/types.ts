@@ -9,7 +9,7 @@ export type User = {
   name: string;
   email: string;
   status: string;
-  created_at: Date;
+  // created_at: Date;
 };
 
 export type DBUser = User & {

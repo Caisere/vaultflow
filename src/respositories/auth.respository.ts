@@ -274,3 +274,20 @@ export async function createNewSession(
 
   return result.rows[0] ?? null;
 }
+
+// =================
+// fetchCurrentUser
+// =================
+
+export async function fetchCurrentUser(userId: string): Promise<User | null> {
+  const result = await pool.query<User>(
+    `
+      SELECT id, name, email, status
+      FROM users
+      WHERE id = $1
+    `,
+    [userId],
+  );
+
+  return result.rows[0] ?? null;
+}

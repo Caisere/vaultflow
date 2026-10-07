@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response, Router } from "express";
 import {
+  getCurrentUser,
   loginUser,
   refreshSession,
   registerUser,
@@ -9,6 +10,7 @@ import {
 import { setAuthCookies } from "../lib/cookies";
 import { refreshTokenMiddleware } from "../middlewares/refresh.token.middleware";
 import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
+import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
 
 export const authRouters = Router();
 
@@ -151,3 +153,23 @@ authRouters.post(
     }
   },
 );
+
+authRouters.get("/me", authenticateMiddleware, async (req, res, next) => {
+  try {
+    const userId = req.user?.id!;
+
+    const user = await getCurrentUser(userId);
+
+    res.status(200).json({
+      success: true,
+      message: "user data successfully retrieved",
+      data: {
+        user,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+

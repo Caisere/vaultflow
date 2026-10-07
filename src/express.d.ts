@@ -8,6 +8,11 @@ declare global {
         status: string;
         jti: string;
       };
+      user?: {
+        id: string;
+        email: string;
+        status: string;
+      };
     }
   }
 }
