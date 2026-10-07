@@ -266,7 +266,7 @@ export async function refreshSession(
 
     if (!session) {
       await client.query("ROLLBACK");
-      throw new AppError(404, "invalid refresh token");
+      throw new AppError(404, "refresh session not found");
     }
 
     if (session.revoked_at) {
@@ -301,7 +301,7 @@ export async function refreshSession(
     await revokeCurrentSession(client, session.id);
 
     await createNewSession(
-      session.id,
+      session.user_id,
       session.family_id,
       hashedRefreshToken,
       expiresAt,

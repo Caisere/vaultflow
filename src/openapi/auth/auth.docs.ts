@@ -1,4 +1,13 @@
-import { ErrorSchema, json, ValidationSchema } from "../common";
+import {
+  AuthenticationErrorSchema,
+  ForbiddenErrorSchema,
+  InvalidInputErrorSchema,
+  json,
+  NotFoundErrorSchema,
+  RateLimitErrorSchema,
+  ServerErrorSchema,
+  ValidationErrorSchema,
+} from "../common";
 import { registry } from "../registry";
 import {
   LoginRequestResponseData,
@@ -33,11 +42,11 @@ registry.registerPath({
     },
     400: {
       description: "Validation failed",
-      content: json(ValidationSchema),
+      content: json(ValidationErrorSchema),
     },
     500: {
       description: "Server Error",
-      content: json(ErrorSchema),
+      content: json(ServerErrorSchema),
     },
   },
 });
@@ -64,19 +73,19 @@ registry.registerPath({
     },
     400: {
       description: "Verification code expired",
-      content: json(ErrorSchema),
+      content: json(InvalidInputErrorSchema),
     },
     404: {
       description: "email verification failed - user not found",
-      content: json(ErrorSchema),
+      content: json(NotFoundErrorSchema),
     },
     429: {
       description: "Too many verification attempts",
-      content: json(ErrorSchema),
+      content: json(RateLimitErrorSchema),
     },
     500: {
       description: "Server Error",
-      content: json(ErrorSchema),
+      content: json(ServerErrorSchema),
     },
   },
 });
@@ -103,15 +112,15 @@ registry.registerPath({
     },
     // 400: {
     //   description: "Verification code expired",
-    //   content: json(ErrorSchema),
+    //   content: json(InvalidInputErrorSchema),
     // },
     404: {
       description: "resend-code failed - user not found",
-      content: json(ErrorSchema),
+      content: json(NotFoundErrorSchema),
     },
     500: {
       description: "Server Error: failed to create verification code",
-      content: json(ErrorSchema),
+      content: json(ServerErrorSchema),
     },
   },
 });
@@ -145,19 +154,56 @@ registry.registerPath({
     },
     400: {
       description: "Validation failed",
-      content: json(ValidationSchema),
+      content: json(ValidationErrorSchema),
     },
     401: {
       description: "Wrong email and password",
-      content: json(ErrorSchema),
+      content: json(AuthenticationErrorSchema),
     },
     403: {
       description: "Email not verified or account suspended/inactive",
-      content: json(ErrorSchema),
+      content: json(ForbiddenErrorSchema),
     },
     500: {
       description: "Unable to create user session",
-      content: json(ErrorSchema),
+      content: json(ServerErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "api/v1/auth/refresh",
+  operationId: "refresh-session",
+  tags: ["Auth"],
+  security: [{ csrf_token: [] }],
+  summary: "Background refresh of user session",
+  description: "On success, it refreshes and set new user session",
+  request: {},
+  responses: {
+    201: {
+      description: "Token refresh successfully",
+      headers: {
+        "Set-Cookie": {
+          description: "Session cookies",
+          schema: {
+            type: "string",
+          },
+        },
+      },
+      content: json(LoginRequestResponseData),
+    },
+    401: {
+      description: "Refresh operation failed",
+      content: json(AuthenticationErrorSchema),
+    },
+    404: {
+      description: "Refresh session not found",
+      content: json(NotFoundErrorSchema),
+    },
+    500: {
+      description: "Failed to refresh session",
+      content: json(ServerErrorSchema),
     },
   },
 });
