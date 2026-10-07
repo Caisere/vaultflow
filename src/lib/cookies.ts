@@ -10,6 +10,7 @@ import {
   refreshMaxAge,
 } from "../constants/cookies";
 import { env } from "../config/env";
+import crypto from "node:crypto";
 
 type SetAuthCookiesType = {
   res: Response;
@@ -46,4 +47,17 @@ export function setAuthCookies({
   res.cookie(ACCESS_COOKIE, accessToken, cookieOptions(accessMaxAge));
   res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions(refreshMaxAge));
   res.cookie(CSRF_COOKIE, csrfToken, cookieOptions(refreshMaxAge, true));
+}
+
+// ===================
+// hash refresh token
+// ===================
+
+export function hashRefreshToken(refreshToken: string): string {
+  const refreshTokenHash = crypto
+    .createHmac("sha256", env.jwt_refresh_token_hash_key)
+    .update(refreshToken)
+    .digest("hex");
+
+  return refreshTokenHash;
 }

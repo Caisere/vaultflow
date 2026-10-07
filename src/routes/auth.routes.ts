@@ -1,11 +1,14 @@
 import { NextFunction, Request, Response, Router } from "express";
 import {
   loginUser,
+  refreshSession,
   registerUser,
   resendOtpCode,
   verifyEmail,
 } from "../services/auth.services";
 import { setAuthCookies } from "../lib/cookies";
+import { refreshTokenMiddleware } from "../middlewares/refresh.token.middleware";
+import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
 
 export const authRouters = Router();
 
@@ -103,3 +106,48 @@ authRouters.post("/login", async (req, res, next) => {
     next(error);
   }
 });
+
+// =======================
+// refresh token endpoint
+// =======================
+
+export type RefreshPaylaod = {
+  id: string;
+  email: string;
+  status: string;
+  jti: string;
+};
+
+authRouters.post(
+  "/refresh",
+  refreshTokenMiddleware,
+  csrfTokenMiddleware,
+  async (req, res, next) => {
+    try {
+      const { refreshToken, refreshPayload } = req as {
+        refreshToken: string;
+        refreshPayload: RefreshPaylaod;
+      };
+
+      const {
+        accessToken,
+        refreshToken: newRefreshToken,
+        csrfToken,
+      } = await refreshSession(refreshToken, refreshPayload);
+
+      setAuthCookies({
+        res,
+        accessToken,
+        refreshToken: newRefreshToken,
+        csrfToken,
+      });
+
+      res.status(201).json({
+        success: true,
+        message: "Token refresh successfully",
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);

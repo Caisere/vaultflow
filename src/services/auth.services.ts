@@ -1,7 +1,7 @@
 import { env } from "../config/env";
 import { AppError } from "../lib/appError";
 import { comparePassword, hashPassword } from "../lib/bcrypt";
-import { generateAuthToken } from "../lib/cookies";
+import { generateAuthToken, hashRefreshToken } from "../lib/cookies";
 import {
   generateOtp,
   hashOtp,
@@ -12,19 +12,26 @@ import { userCreationVerificaitonJob } from "../queues/verificationCode.queue";
 import { userWelcomeEmailJob } from "../queues/welcome.email.queue";
 import {
   confirmEmail,
+  createNewSession,
   createRefreshSession,
   createUser,
   createVerification,
+  findSessionByTokenHash,
   findUserByEmail,
   findUserByEmailWithPassword,
   findUserById,
   getVerificationDataByUserId,
   increaseVerificationAttempts,
+  revokeCurrentSession,
+  revokeFamily,
   supersededVerificationCode,
 } from "../respositories/auth.respository";
 import { VerificationData } from "../types";
 import { loginSchema, registerSchema } from "../validations/auth.validation";
 import { buildRefreshSessionData } from "../lib/jwt";
+import { RefreshPaylaod } from "../routes/auth.routes";
+import { pool } from "../lib/db";
+import { refreshMaxAge } from "../constants/cookies";
 
 // =====================================
 // create verfication-code service
@@ -238,4 +245,82 @@ export async function loginUser(email: string, password: string) {
     refreshToken,
     csrfToken,
   };
+}
+
+// ======================
+// Refresh Token Service
+// ======================
+
+export async function refreshSession(
+  decodeRefreshToken: string,
+  refreshPayload: RefreshPaylaod,
+) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const tokenHash = hashRefreshToken(decodeRefreshToken);
+
+    const session = await findSessionByTokenHash(client, tokenHash);
+
+    if (!session) {
+      await client.query("ROLLBACK");
+      throw new AppError(404, "refresh session not found");
+    }
+
+    if (session.revoked_at) {
+      await revokeFamily(client, session.family_id);
+
+      await client.query("COMMIT");
+
+      throw new AppError(401, "refresh token reuse detected");
+    }
+
+    if (
+      new Date(session.expires_at) <= new Date() ||
+      new Date(session.absolute_expires_at) <= new Date()
+    ) {
+      await client.query("ROLLBACK");
+
+      throw new AppError(401, "refresh session expired");
+    }
+
+    const payload = {
+      id: refreshPayload.id,
+      email: refreshPayload.email,
+      status: refreshPayload.status,
+    };
+
+    const { accessToken, refreshToken, csrfToken } = generateAuthToken(payload);
+
+    const hashedRefreshToken = hashRefreshToken(refreshToken);
+    const expiresAt = new Date(Date.now() + refreshMaxAge);
+
+    // revoke current session
+    await revokeCurrentSession(client, session.id);
+
+    await createNewSession(
+      session.user_id,
+      session.family_id,
+      hashedRefreshToken,
+      expiresAt,
+      session.absolute_expires_at,
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      accessToken,
+      refreshToken,
+      csrfToken,
+    };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to refresh session";
+    await client.query("ROLLBACK");
+    throw new AppError(500, message);
+  } finally {
+    client.release();
+  }
 }
