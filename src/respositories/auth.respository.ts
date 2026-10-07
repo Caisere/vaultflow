@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
 import {
@@ -187,6 +188,75 @@ export async function supersededVerificationCode(
 }
 
 export async function createRefreshSession(
+  userId: string,
+  familyId: string,
+  refreshTokenHash: string,
+  expiresAt: Date,
+  absoluteExpiresAt: Date,
+): Promise<RefreshSession> {
+  const result = await pool.query(
+    `
+      INSERT INTO refresh_sessions (user_id, family_id, token_hash, expires_at, absolute_expires_at)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, user_id, family_id, token_hash, expires_at, absolute_expires_at, revoked_at, created_at
+    `,
+    [userId, familyId, refreshTokenHash, expiresAt, absoluteExpiresAt],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+// ==============================
+// refresh-session db operations
+// ==============================
+
+export async function findSessionByTokenHash(
+  client: PoolClient,
+  tokenHash: string,
+): Promise<RefreshSession | null> {
+  const result = await client.query(
+    `
+      SELECT * 
+      FROM refresh_sessions
+      WHERE token_hash = $1
+      FOR UPDATE
+    `,
+    [tokenHash],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function revokeFamily(
+  client: PoolClient,
+  familyId: string,
+): Promise<void> {
+  await client.query(
+    `
+      UPDATE refresh_sessions
+      SET revoked_at = NOW()
+      WHERE family_id = $1
+        AND revoked_at IS NULL
+    `,
+    [familyId],
+  );
+}
+
+export async function revokeCurrentSession(
+  client: PoolClient,
+  sessionId: string,
+): Promise<void> {
+  await client.query(
+    `
+      UPDATE refresh_sessions
+      SET revoked_at = NOW()
+      WHERE id = $1
+    `,
+    [sessionId],
+  );
+}
+
+export async function createNewSession(
   userId: string,
   familyId: string,
   refreshTokenHash: string,

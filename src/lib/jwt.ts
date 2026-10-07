@@ -11,6 +11,7 @@ import {
   ABSOLUTE_SESSION_LIFETIME_MS,
   refreshMaxAge,
 } from "../constants/cookies";
+import { hashRefreshToken } from "./cookies";
 
 // ===================
 // JWT ACCESS OPTIONS
@@ -68,9 +69,13 @@ export function verifyAccessToken(token: string): JwtPayload {
 // =====================
 // verify refresh token
 // =====================
-export function verifyRefreshToken(refreshToken: string): JwtPayload {
+export function verifyRefreshToken(
+  refreshToken: string,
+): JwtPayload & { jti: string } {
   try {
-    return jwt.verify(refreshToken, env.jwt_refresh_secret) as JwtPayload;
+    return jwt.verify(refreshToken, env.jwt_refresh_secret) as JwtPayload & {
+      jti: string;
+    };
   } catch (error) {
     throw new AppError(401, "Invalid or Expired Token...");
   }
@@ -83,10 +88,12 @@ export function buildRefreshSessionData({
   refreshToken,
   familyId,
 }: BuildRefreshSessionDataParams): RefreshSessionData {
-  const refreshTokenHash = crypto
-    .createHmac("sha256", env.jwt_refresh_token_hash_key)
-    .update(refreshToken)
-    .digest("hex");
+  const refreshTokenHash = hashRefreshToken(refreshToken);
+
+  // const refreshTokenHash = crypto
+  //   .createHmac("sha256", env.jwt_refresh_token_hash_key)
+  //   .update(refreshToken)
+  //   .digest("hex");
 
   const expiresAt = new Date(Date.now() + refreshMaxAge);
   const absoluteExpiresAt = new Date(Date.now() + ABSOLUTE_SESSION_LIFETIME_MS);
