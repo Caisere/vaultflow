@@ -40,3 +40,16 @@ export const ResendVerificationRequestResponseData = z
     message: z.string(),
   })
   .openapi("ResendVerificationRequestResponseData");
+
+export const CurrentLoggedInUser = z
+  .object({
+    success: z.boolean(),
+    message: z.string(),
+    data: z.object({
+      id: z.string().openapi({ example: "de4244-4ujds-bhgr...." }),
+      name: z.string().openapi({ example: "Omoshola E" }),
+      email: z.string().openapi({ example: "test@vaultflow.com" }),
+      status: z.string().openapi({ example: "ACTIVE" }),
+    }),
+  })
+  .openapi("CurrentLoggedInUser");

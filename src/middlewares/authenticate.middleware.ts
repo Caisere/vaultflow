@@ -11,7 +11,7 @@ export function authenticateMiddleware(
   const accessToken = req.cookies?.[ACCESS_COOKIE];
 
   if (!accessToken) {
-    throw new AppError(401, "Authorized");
+    throw new AppError(401, "Unauthorized");
   }
 
   const userPayload = verifyAccessToken(accessToken);

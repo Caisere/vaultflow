@@ -31,6 +31,7 @@ export const AuthenticationErrorSchema = z
       "REFRESH TOKEN RE-USE DETECTED",
       "REFRESH TOKEN EXPIRED",
       "WRONG EMAIL OR PASSWORD",
+      "UNAUTHORIZED",
     ]),
     message: z.string(),
   })
