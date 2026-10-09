@@ -10,6 +10,7 @@ import {
 } from "../common";
 import { registry } from "../registry";
 import {
+  CurrentLoggedInUser,
   LoginRequestResponseData,
   LoginSchema,
   RegisterRequestResponseData,
@@ -20,6 +21,9 @@ import {
   VerifyEmailSchema,
 } from "./auth.schema";
 
+// ==============
+// register path
+// ==============
 registry.registerPath({
   method: "post",
   path: "api/v1/auth/register",
@@ -51,6 +55,9 @@ registry.registerPath({
   },
 });
 
+// ==================
+// verify-email path
+// ==================
 registry.registerPath({
   method: "post",
   path: "api/v1/auth/verify-email",
@@ -90,6 +97,9 @@ registry.registerPath({
   },
 });
 
+// =================
+// resend-code path
+// =================
 registry.registerPath({
   method: "post",
   path: "api/v1/auth/resend-code",
@@ -125,6 +135,9 @@ registry.registerPath({
   },
 });
 
+// ===========
+// login path
+// ===========
 registry.registerPath({
   method: "post",
   path: "api/v1/auth/login",
@@ -171,6 +184,9 @@ registry.registerPath({
   },
 });
 
+// =============
+// refresh path
+// =============
 registry.registerPath({
   method: "post",
   path: "api/v1/auth/refresh",
@@ -204,6 +220,34 @@ registry.registerPath({
     500: {
       description: "Failed to refresh session",
       content: json(ServerErrorSchema),
+    },
+  },
+});
+
+// ======================
+// get current user path
+// ======================
+registry.registerPath({
+  method: "get",
+  path: "api/v1/auth/me",
+  operationId: "Current logged-in user",
+  tags: ["Auth"],
+  summary: "Retrieve the current logged-in user details",
+  description:
+    "On success, this endpoint returns the currently logged-in user information.",
+  request: {},
+  responses: {
+    200: {
+      description: "User data successfully retrieved",
+      content: json(CurrentLoggedInUser),
+    },
+    401: {
+      description: "Unauthorized",
+      content: json(AuthenticationErrorSchema),
+    },
+    404: {
+      description: "User not found",
+      content: json(NotFoundErrorSchema),
     },
   },
 });
