@@ -34,5 +34,11 @@ export {
   cookieOptions,
   accessMaxAge,
   refreshMaxAge,
-  ABSOLUTE_SESSION_LIFETIME_MS
+  ABSOLUTE_SESSION_LIFETIME_MS,
+};
+
+export const clearOptions: CookieOptions = {
+  sameSite: COOKIE_SAME_SITE,
+  secure: Boolean(env.isProduction || true),
+  path: "/",
 };

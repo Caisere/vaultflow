@@ -25,6 +25,7 @@ import {
   increaseVerificationAttempts,
   revokeCurrentSession,
   revokeFamily,
+  revokeSessionFamily,
   supersededVerificationCode,
 } from "../respositories/auth.respository";
 import { User, VerificationData } from "../types";
@@ -338,4 +339,13 @@ export async function getCurrentUser(userId: string): Promise<User> {
   }
 
   return user;
+}
+
+// ===============
+// logout service
+// ===============
+export async function logout(refreshToken: string): Promise<void> {
+  if (!refreshToken) return;
+  const hashToken = hashRefreshToken(refreshToken);
+  await revokeSessionFamily(hashToken);
 }

@@ -291,3 +291,15 @@ export async function fetchCurrentUser(userId: string): Promise<User | null> {
 
   return result.rows[0] ?? null;
 }
+
+export async function revokeSessionFamily(hashToken: string): Promise<void> {
+  await pool.query(
+    `
+      UPDATE refresh_sessions
+      SET revoked_at = NOW()
+      WHERE family_id = (SELECT family_id FROM refresh_sessions WHERE token_hash = $1)
+        AND revoked_at IS NULL
+    `,
+    [hashToken],
+  );
+}

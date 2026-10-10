@@ -6,6 +6,7 @@ import {
   NotFoundErrorSchema,
   RateLimitErrorSchema,
   ServerErrorSchema,
+  SuccessResponse,
   ValidationErrorSchema,
 } from "../common";
 import { registry } from "../registry";
@@ -248,6 +249,26 @@ registry.registerPath({
     404: {
       description: "User not found",
       content: json(NotFoundErrorSchema),
+    },
+  },
+});
+
+// ======================
+// get current user path
+// ======================
+registry.registerPath({
+  method: "post",
+  path: "api/v1/auth/logout",
+  operationId: "log current user out",
+  tags: ["Auth"],
+  summary: "Current user is logged out of the application",
+  description:
+    "On success, this endpoint log-out the current user and clear the cookies (access, refresh and csrf cookies).",
+  request: {},
+  responses: {
+    200: {
+      description: "User signed out",
+      content: json(SuccessResponse),
     },
   },
 });

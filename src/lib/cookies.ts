@@ -8,18 +8,19 @@ import {
   REFRESH_COOKIE,
   accessMaxAge,
   refreshMaxAge,
+  clearOptions,
 } from "../constants/cookies";
 import { env } from "../config/env";
 import crypto from "node:crypto";
 
-type SetAuthCookiesType = {
+type AuthCookiesType = {
   res: Response;
   accessToken: string;
   refreshToken: string;
   csrfToken: string;
 };
 
-type GenerateAuthTokenType = Omit<SetAuthCookiesType, "res">;
+type GenerateAuthTokenType = Omit<AuthCookiesType, "res">;
 
 // ==================================
 // generate Authentication Token fnx
@@ -43,10 +44,19 @@ export function setAuthCookies({
   accessToken,
   refreshToken,
   csrfToken,
-}: SetAuthCookiesType): void {
+}: AuthCookiesType): void {
   res.cookie(ACCESS_COOKIE, accessToken, cookieOptions(accessMaxAge));
   res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions(refreshMaxAge));
   res.cookie(CSRF_COOKIE, csrfToken, cookieOptions(refreshMaxAge, true));
+}
+
+// ==============
+// clear cookies
+// ==============
+export function clearCookies(res: Response) {
+  res.clearCookie(ACCESS_COOKIE, clearOptions);
+  res.clearCookie(REFRESH_COOKIE, clearOptions);
+  res.clearCookie(CSRF_COOKIE, clearOptions);
 }
 
 // ===================

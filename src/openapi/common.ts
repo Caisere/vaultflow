@@ -1,5 +1,12 @@
 import { z } from "../lib/zod";
 
+export const SuccessResponse = z
+  .object({
+    sucess: z.boolean(),
+    message: z.string(),
+  })
+  .openapi("SuccessResponse");
+
 export const NotFoundErrorSchema = z
   .object({
     code: z.string().openapi({ example: "NOT_FOUND" }),

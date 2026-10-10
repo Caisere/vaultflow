@@ -2,15 +2,17 @@ import { NextFunction, Request, Response, Router } from "express";
 import {
   getCurrentUser,
   loginUser,
+  logout,
   refreshSession,
   registerUser,
   resendOtpCode,
   verifyEmail,
 } from "../services/auth.services";
-import { setAuthCookies } from "../lib/cookies";
+import { clearCookies, setAuthCookies } from "../lib/cookies";
 import { refreshTokenMiddleware } from "../middlewares/refresh.token.middleware";
 import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
 import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
+import { REFRESH_COOKIE } from "../constants/cookies";
 
 export const authRouters = Router();
 
@@ -172,4 +174,23 @@ authRouters.get("/me", authenticateMiddleware, async (req, res, next) => {
   }
 });
 
+// =============
+// logout route
+// =============
 
+authRouters.post("/logout", async (req, res, next) => {
+  try {
+    const refreshToken = req.cookies?.[REFRESH_COOKIE];
+
+    await logout(refreshToken);
+
+    clearCookies(res);
+
+    res.status(200).json({
+      success: true,
+      message: "user signed-out",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
