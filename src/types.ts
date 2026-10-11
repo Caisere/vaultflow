@@ -65,3 +65,10 @@ export type RefreshSessionData = {
   absoluteExpiresAt: Date;
   familyId: string;
 };
+
+export type Merchant = {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+};

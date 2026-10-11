@@ -1,0 +1,46 @@
+import { AppError } from "../lib/appError";
+import { pool } from "../lib/db";
+import { generateMerchantSlug, isDuplicateSlugError } from "../lib/helper";
+import {
+  createMerchant,
+  createMerchantMembership,
+} from "../respositories/merchant.respository";
+import { Merchant } from "../types";
+
+const SLUG_MAX_ATTEMPTS = 3;
+
+export async function createMerchantService(
+  name: string,
+  role: string,
+  userId: string,
+): Promise<Merchant> {
+  const client = await pool.connect();
+
+  try {
+    for (let attempt = 1; attempt <= SLUG_MAX_ATTEMPTS; attempt++) {
+      try {
+        await client.query("BEGIN");
+
+        const merchant = await createMerchant(
+          client,
+          name,
+          generateMerchantSlug(name),
+        );
+
+        await createMerchantMembership(client, merchant!.id, userId, role);
+
+        await client.query("COMMIT");
+
+        return merchant;
+      } catch (error) {
+        await client.query("ROLLBACK");
+
+        if (!isDuplicateSlugError(error)) throw error;
+      }
+    }
+
+    throw new AppError(500, "Unable to generate a unique merchant slug");
+  } finally {
+    client.release();
+  }
+}
