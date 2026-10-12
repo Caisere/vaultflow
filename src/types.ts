@@ -72,3 +72,7 @@ export type Merchant = {
   slug: string;
   status: string;
 };
+
+export type Merchants = Merchant & {
+  role: string;
+};

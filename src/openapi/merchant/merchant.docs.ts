@@ -5,7 +5,10 @@ import {
   ValidationErrorSchema,
 } from "../common";
 import { registry } from "../registry";
-import { MerchantSchema, MerchantSuccessResponse } from "./merchant.schema";
+import {
+  MerchantSchema,
+  MerchantSuccessResponse,
+} from "./merchant.schema";
 
 registry.registerPath({
   method: "post",
