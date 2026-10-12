@@ -1,0 +1,16 @@
+import { createMerchantSchema } from "../../validations/merchant.validation";
+import { z } from "../../lib/zod";
+export const MerchantSchema = createMerchantSchema.openapi("MerchantSchema");
+
+export const MerchantSuccessResponse = z.object({
+  success: z.boolean().openapi({ example: true }),
+  message: z
+    .string()
+    .openapi({ example: "Merchant account successfully created" }),
+  data: z.object({
+    id: z.string().openapi({ example: "ht4243-2342-ftgs..." }),
+    name: z.string().openapi({ example: "OpenApi" }),
+    slug: z.string().openapi({ example: "openapi-f65g5s9j" }),
+    status: z.string().openapi({ example: "ACTIVE" }),
+  }),
+});
