@@ -2,8 +2,8 @@ import z, { ZodError } from "zod";
 import { AppError } from "../lib/appError";
 
 export const createMerchantSchema = z.object({
-  name: z.string().trim().min(2).max(100),
-  role: z.string(),
+  name: z.string().trim().min(2, "name is required").max(100),
+  role: z.string().openapi({ example: "OWNER" }),
 });
 
 export function validationErrorsFormat(error: ZodError): void {
