@@ -1,11 +1,13 @@
 import {
   AuthenticationErrorSchema,
   json,
+  NotFoundErrorSchema,
   ServerErrorSchema,
   ValidationErrorSchema,
 } from "../common";
 import { registry } from "../registry";
 import {
+  GetMerchantsSuccessResponse,
   MerchantSchema,
   MerchantSuccessResponse,
 } from "./merchant.schema";
@@ -41,6 +43,31 @@ registry.registerPath({
     500: {
       description: "Unable to generate a unique merchant slug",
       content: json(ServerErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "api/v1/merchants/me",
+  operationId: "Get my Merchants",
+  tags: ["Merchants"],
+  security: [{ csrf_token: [] }],
+  summary: "This endpoint get the merchants the authenticated user belongs to.",
+  description: "On success, returns an array of merchants",
+  request: {},
+  responses: {
+    200: {
+      description: "Merchants retrieved successfully",
+      content: json(GetMerchantsSuccessResponse),
+    },
+    401: {
+      description: "Unauthorized",
+      content: json(AuthenticationErrorSchema),
+    },
+    404: {
+      description: "Merchants not found",
+      content: json(NotFoundErrorSchema),
     },
   },
 });
