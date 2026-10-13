@@ -4,8 +4,9 @@ import { generateMerchantSlug, isDuplicateSlugError } from "../lib/helper";
 import {
   createMerchant,
   createMerchantMembership,
+  fetchMyMerchants,
 } from "../respositories/merchant.respository";
-import { Merchant } from "../types";
+import { Merchant, Merchants } from "../types";
 
 const SLUG_MAX_ATTEMPTS = 3;
 
@@ -43,4 +44,12 @@ export async function createMerchantService(
   } finally {
     client.release();
   }
+}
+
+export async function getMyMerchants(userId: string): Promise<Merchants[]> {
+  const merchant = await fetchMyMerchants(userId);
+  if (!merchant) {
+    throw new AppError(404, "No merchants found");
+  }
+  return merchant;
 }

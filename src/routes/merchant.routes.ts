@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
-import { createMerchantService } from "../services/merchant.services";
+import {
+  createMerchantService,
+  getMyMerchants,
+} from "../services/merchant.services";
 import {
   createMerchantSchema,
   validationErrorsFormat,
@@ -34,6 +37,32 @@ merchantRouters.post(
         success: true,
         message: "Merchant account successfully created",
         data: merchant,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+// =================
+// get my merchants
+// =================
+
+merchantRouters.get(
+  "/me",
+  authenticateMiddleware,
+  csrfTokenMiddleware,
+  async (req, res, next) => {
+    try {
+      const userId = req.user!.id;
+      const merchants = await getMyMerchants(userId);
+
+      res.status(200).json({
+        success: true,
+        message: "Merchants retrieved successfully",
+        data: {
+          merchants,
+        },
       });
     } catch (error) {
       next(error);

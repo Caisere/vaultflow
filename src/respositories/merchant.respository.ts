@@ -1,5 +1,6 @@
 import { PoolClient } from "pg";
-import { Merchant } from "../types";
+import { Merchant, Merchants } from "../types";
+import { pool } from "../lib/db";
 
 export async function createMerchant(
   client: PoolClient,
@@ -34,4 +35,19 @@ export async function createMerchantMembership(
   );
 
   return result.rows[0] ?? null;
+}
+
+export async function fetchMyMerchants(userId: string): Promise<Merchants[]> {
+  const result = await pool.query(
+    `
+      SELECT m.id, m.name, m.slug, m.status, mm.role
+      FROM merchant_memberships AS mm
+      LEFT JOIN merchants AS m ON m.id = mm.merchant_id
+      WHERE mm.user_id = $1
+      ORDER BY m.name
+    `,
+    [userId],
+  );
+
+  return result.rows ?? null;
 }
