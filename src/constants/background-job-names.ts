@@ -5,4 +5,8 @@ export const bgJobConstants = {
     WELCOME_EMAIL_QUEUE_NAME: "welcome-email-queue",
     WELCOME_EMAIL_JOB_NAME: "welcome-email-job",
   },
+  merchantsJob: {
+    INVITATION_EMAIL_QUEUE_NAME: "merchant-invitation-email-queue",
+    INVITAION_EMAIL_JOB_NAME: "merchant-invitation-email-job",
+  },
 } as const;

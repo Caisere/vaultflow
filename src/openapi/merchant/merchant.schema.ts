@@ -1,5 +1,6 @@
 import { createMerchantSchema } from "../../validations/merchant.validation";
 import { z } from "../../lib/zod";
+
 export const MerchantSchema = createMerchantSchema.openapi("MerchantSchema");
 
 export const MerchantSuccessResponse = z.object({

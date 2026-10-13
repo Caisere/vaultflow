@@ -1,8 +1,10 @@
 import {
   AuthenticationErrorSchema,
+  ForbiddenErrorSchema,
   json,
   NotFoundErrorSchema,
   ServerErrorSchema,
+  SuccessResponse,
   ValidationErrorSchema,
 } from "../common";
 import { registry } from "../registry";
