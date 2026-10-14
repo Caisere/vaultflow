@@ -1,9 +1,19 @@
-import z, { ZodError } from "zod";
+import { ZodError } from "zod";
+import { z } from "../lib/zod";
 import { AppError } from "../lib/appError";
 
 export const createMerchantSchema = z.object({
   name: z.string().trim().min(2, "name is required").max(100),
   role: z.string().openapi({ example: "OWNER" }),
+});
+
+export const createMerchantInvitationSchema = z.object({
+  merchantId: z.string(),
+  email: z
+    .email("Please enter a valid email address")
+    .openapi({ example: "ada@example.com" }),
+  role: z.string().openapi({ example: "OWNER" }),
+  expiresAt: z.iso.date().openapi({ example: "2027-12-01" }),
 });
 
 export function validationErrorsFormat(error: ZodError): void {

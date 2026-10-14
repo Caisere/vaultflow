@@ -1,6 +1,11 @@
 import slugify from "slugify";
-import crypto from "node:crypto";
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import crypto, {
+  createHmac,
+  randomInt,
+  timingSafeEqual,
+  randomBytes,
+  createHash,
+} from "node:crypto";
 import { env } from "../config/env";
 import { AppError } from "./appError";
 
@@ -58,4 +63,21 @@ export function isDuplicateSlugError(error: unknown): boolean {
     "constraint" in error &&
     error.constraint === "merchants_slug_key"
   );
+}
+
+export function generateInvitationToken() {
+  const token = randomBytes(32).toString("base64url");
+
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+
+  console.log({ token, tokenHash });
+  return { token, tokenHash };
+}
+
+export function buildInvitationUrl(token: string): string {
+  const url = new URL("/invitations/accept", env.api_url);
+
+  url.searchParams.set("token", token);
+
+  return url.toString();
 }

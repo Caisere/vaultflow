@@ -1,12 +1,15 @@
 import {
   AuthenticationErrorSchema,
+  ForbiddenErrorSchema,
   json,
   NotFoundErrorSchema,
   ServerErrorSchema,
+  SuccessResponse,
   ValidationErrorSchema,
 } from "../common";
 import { registry } from "../registry";
 import {
+  CreateMerchantMembershipRequest,
   GetMerchantsSuccessResponse,
   MerchantSchema,
   MerchantSuccessResponse,
@@ -68,6 +71,43 @@ registry.registerPath({
     404: {
       description: "Merchants not found",
       content: json(NotFoundErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "api/v1/merchants/membership-invitation",
+  operationId: "Invite User to Merchant Workspace",
+  tags: ["Merchants"],
+  security: [{ csrf_token: [] }],
+  summary:
+    "This endpoint allow merchants to invite user into their organization",
+  description:
+    "On success, send invitation url to the user email to accept the invitation into the merchant organization and perform action based on the role been assigneg to user my the merchant organization OWNER or ADMIN",
+  request: {
+    body: { required: true, content: json(CreateMerchantMembershipRequest) },
+  },
+  responses: {
+    201: {
+      description: "Membership invitation successfully sent to user email",
+      content: json(SuccessResponse),
+    },
+    400: {
+      description: "Validation failed",
+      content: json(ValidationErrorSchema),
+    },
+    401: {
+      description: "Unauthorized or Invalid csrf token",
+      content: json(AuthenticationErrorSchema),
+    },
+    403: {
+      description: "You are not authorized to invite members to this merchant",
+      content: json(ForbiddenErrorSchema),
+    },
+    500: {
+      description: "failed to create invitation record",
+      content: json(ServerErrorSchema),
     },
   },
 });

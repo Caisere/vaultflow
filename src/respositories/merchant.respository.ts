@@ -51,3 +51,44 @@ export async function fetchMyMerchants(userId: string): Promise<Merchants[]> {
 
   return result.rows ?? null;
 }
+
+export async function findMerchantByUserIdAndMerchantId(
+  userId: string,
+  merchantId: string,
+): Promise<{ role: string; name: string }> {
+  const result = await pool.query(
+    `
+      SELECT mm.role, m.name
+      FROM merchant_memberships AS mm
+      LEFT JOIN merchants AS m ON m.id = mm.merchant_id
+      WHERE mm.merchant_id = $1
+        AND mm.user_id = $2
+    `,
+    [merchantId, userId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+// ================================
+// create merchant invitation data
+// ================================
+export async function createMerchantInvitation(
+  merchantId: string,
+  userId: string,
+  email: string,
+  role: string,
+  tokenHash: string,
+  expiresAt: string,
+): Promise<{ email: string; role: string; expires_at: Date }> {
+  const result = await pool.query(
+    `
+      INSERT INTO merchant_invitations (merchant_id, invited_by_user_id, email, role, token_hash, expires_at)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING email, role, expires_at
+    `,
+    [merchantId, userId, email, role, tokenHash, expiresAt],
+  );
+
+  return result.rows[0] ?? null;
+}

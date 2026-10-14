@@ -3,8 +3,10 @@ import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
 import {
   createMerchantService,
   getMyMerchants,
+  membershipInvitation,
 } from "../services/merchant.services";
 import {
+  createMerchantInvitationSchema,
   createMerchantSchema,
   validationErrorsFormat,
 } from "../validations/merchant.validation";
@@ -63,6 +65,37 @@ merchantRouters.get(
         data: {
           merchants,
         },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+// ===============================
+// merchant membership invitation
+// ===============================
+
+merchantRouters.post(
+  "/membership-invitation",
+  authenticateMiddleware,
+  csrfTokenMiddleware,
+  async (req, res, next) => {
+    try {
+      const parsedBody = createMerchantInvitationSchema.safeParse(req.body);
+
+      if (!parsedBody.success) {
+        validationErrorsFormat(parsedBody.error);
+      }
+
+      const { merchantId, email, role, expiresAt } = parsedBody.data!;
+      const userId = req.user!.id;
+
+      await membershipInvitation(merchantId, email, role, expiresAt, userId);
+
+      res.status(201).json({
+        success: true,
+        message: `Membership invitation successfully sent to ${email}.`,
       });
     } catch (error) {
       next(error);
