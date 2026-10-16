@@ -5,7 +5,6 @@ import {
   generateMerchantSlug,
   isDuplicateSlugError,
 } from "../lib/helper";
-import { logger } from "../lib/logger";
 import { sendInvitationMail } from "../queues/invitation.email.queue";
 import {
   createMerchant,
