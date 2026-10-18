@@ -3,7 +3,10 @@ import { pool } from "../lib/db";
 import {
   generateInvitationToken,
   generateMerchantSlug,
+  hashToken,
+  isDuplicateMembershipError,
   isDuplicateSlugError,
+  normalizedEmail,
 } from "../lib/helper";
 import { sendInvitationMail } from "../queues/invitation.email.queue";
 import {
@@ -11,7 +14,9 @@ import {
   createMerchantInvitation,
   createMerchantMembership,
   fetchMyMerchants,
+  findInvitationByTokenHash,
   findMerchantByUserIdAndMerchantId,
+  updateInvitationAcceptedAt,
 } from "../respositories/merchant.respository";
 import { Merchant, Merchants } from "../types";
 
@@ -103,4 +108,69 @@ export async function membershipInvitation(
     token,
     invite.expires_at,
   );
+}
+
+export async function acceptInvitation(
+  userEmail: string,
+  userId: string,
+  token: string,
+): Promise<void> {
+  const tokenHash = hashToken(token);
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // find invitation record by invitation hashToken
+    const invitation = await findInvitationByTokenHash(client, tokenHash);
+
+    if (!invitation) {
+      throw new AppError(404, "Invitation not found");
+    }
+
+    if (normalizedEmail(userEmail) !== normalizedEmail(invitation.email)) {
+      throw new AppError(
+        400,
+        "This invitation was sent to a different email address.",
+      );
+    }
+
+    if (invitation.accepted_at) {
+      throw new AppError(
+        400,
+        "Invitation has already been accepted. Proceed to dashboard to see merchant environment",
+      );
+    }
+
+    if (invitation.expires_at < new Date()) {
+      throw new AppError(
+        400,
+        "Invitation link has expired, please contact the merchant to resend a new invitation link",
+      );
+    }
+
+    // create membership
+    await createMerchantMembership(
+      client,
+      invitation.merchant_id,
+      userId,
+      invitation.role,
+    );
+
+    // update invitation accpeted_at
+    await updateInvitationAcceptedAt(client, invitation.id);
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    if (isDuplicateMembershipError(error)) {
+      throw new AppError(409, "You're already a member of this merchant");
+    }
+
+    throw error;
+  } finally {
+    client.release();
+  }
 }

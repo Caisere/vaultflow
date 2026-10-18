@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
 import {
+  acceptInvitation,
   createMerchantService,
   getMyMerchants,
   membershipInvitation,
 } from "../services/merchant.services";
 import {
+  acceptInvitationSchema,
   createMerchantInvitationSchema,
   createMerchantSchema,
   validationErrorsFormat,
@@ -18,33 +20,30 @@ export const merchantRouters = Router();
 // create merchant
 // ================
 
-merchantRouters.post(
-  "/",
-  authenticateMiddleware,
-  csrfTokenMiddleware,
-  async (req, res, next) => {
-    try {
-      const parsedBody = createMerchantSchema.safeParse(req.body);
+merchantRouters.use(authenticateMiddleware);
 
-      if (!parsedBody.success) {
-        validationErrorsFormat(parsedBody.error);
-      }
+merchantRouters.post("/", csrfTokenMiddleware, async (req, res, next) => {
+  try {
+    const parsedBody = createMerchantSchema.safeParse(req.body);
 
-      const userId = req.user!.id;
-      const { name, role } = parsedBody.data!;
-
-      const merchant = await createMerchantService(name, role, userId);
-
-      res.status(201).json({
-        success: true,
-        message: "Merchant account successfully created",
-        data: merchant,
-      });
-    } catch (error) {
-      next(error);
+    if (!parsedBody.success) {
+      validationErrorsFormat(parsedBody.error);
     }
-  },
-);
+
+    const userId = req.user!.id;
+    const { name, role } = parsedBody.data!;
+
+    const merchant = await createMerchantService(name, role, userId);
+
+    res.status(201).json({
+      success: true,
+      message: "Merchant account successfully created",
+      data: merchant,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 // =================
 // get my merchants
@@ -52,8 +51,7 @@ merchantRouters.post(
 
 merchantRouters.get(
   "/me",
-  authenticateMiddleware,
-  csrfTokenMiddleware,
+  // csrfTokenMiddleware,
   async (req, res, next) => {
     try {
       const userId = req.user!.id;
@@ -78,7 +76,6 @@ merchantRouters.get(
 
 merchantRouters.post(
   "/membership-invitation",
-  authenticateMiddleware,
   csrfTokenMiddleware,
   async (req, res, next) => {
     try {
@@ -96,6 +93,35 @@ merchantRouters.post(
       res.status(201).json({
         success: true,
         message: `Membership invitation successfully sent to ${email}.`,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+merchantRouters.post(
+  "/invitations/accept",
+  csrfTokenMiddleware,
+  async (req, res, next) => {
+    try {
+      const { email: userEmail, id: userId } = req.user!;
+
+      const parsedToken = acceptInvitationSchema.safeParse(req.body.token);
+
+      if (!parsedToken.success) {
+        validationErrorsFormat(parsedToken.error);
+      }
+
+      const token = parsedToken.data?.token!;
+
+      console.log(token);
+
+      await acceptInvitation(userEmail, userId, token);
+
+      res.status(201).json({
+        success: true,
+        message: "Invitation Accepted. You can proceed to dashboard",
       });
     } catch (error) {
       next(error);
