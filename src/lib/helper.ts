@@ -65,12 +65,32 @@ export function isDuplicateSlugError(error: unknown): boolean {
   );
 }
 
+export function isDuplicateMembershipError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+  return (
+    "code" in error &&
+    error.code === "23505" &&
+    "constraint" in error &&
+    error.constraint === "merchant_memberships_merchant_id_user_id_key"
+  );
+}
+
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export function normalizedEmail(email: string): string {
+  return email.toLowerCase().trim();
+}
+
 export function generateInvitationToken() {
   const token = randomBytes(32).toString("base64url");
 
-  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const tokenHash = hashToken(token);
 
-  console.log({ token, tokenHash });
+  // console.log({ token, tokenHash });
   return { token, tokenHash };
 }
 

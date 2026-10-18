@@ -1,5 +1,5 @@
 import { PoolClient } from "pg";
-import { Merchant, Merchants } from "../types";
+import { AcceptInvitationData, Merchant, Merchants } from "../types";
 import { pool } from "../lib/db";
 
 export async function createMerchant(
@@ -91,4 +91,40 @@ export async function createMerchantInvitation(
   );
 
   return result.rows[0] ?? null;
+}
+
+export async function findInvitationByTokenHash(
+  client: PoolClient,
+  token: string,
+): Promise<AcceptInvitationData | null> {
+  const result = await client.query(
+    `
+      SELECT id, merchant_id, email, role, expires_at, accepted_at 
+      FROM merchant_invitations
+      WHERE token_hash = $1
+      FOR UPDATE
+    `,
+    [token],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function updateInvitationAcceptedAt(
+  client: PoolClient,
+  id: string,
+): Promise<boolean> {
+  const result = await client.query(
+    `
+      UPDATE merchant_invitations
+      SET accepted_at = NOW()
+      WHERE id = $1
+        AND accepted_at IS NULL
+        AND expires_at > NOW()
+      RETURNING id;
+    `,
+    [id],
+  );
+
+  return result.rowCount === 1;
 }

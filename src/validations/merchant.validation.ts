@@ -16,6 +16,10 @@ export const createMerchantInvitationSchema = z.object({
   expiresAt: z.iso.date().openapi({ example: "2027-12-01" }),
 });
 
+export const acceptInvitationSchema = z.object({
+  token: z.string().min(1, "Invalid Token"),
+});
+
 export function validationErrorsFormat(error: ZodError): void {
   const fieldError = error.flatten().fieldErrors;
   const errorMessages = Object.entries(fieldError).flat().join(". ");

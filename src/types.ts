@@ -76,3 +76,12 @@ export type Merchant = {
 export type Merchants = Merchant & {
   role: string;
 };
+
+export type AcceptInvitationData = {
+  id: string;
+  merchant_id: string;
+  email: string;
+  role: string;
+  expires_at: Date;
+  accepted_at: Date;
+};
