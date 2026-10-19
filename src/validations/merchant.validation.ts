@@ -20,6 +20,10 @@ export const acceptInvitationSchema = z.object({
   token: z.string().min(1, "Invalid Token"),
 });
 
+export const merchantParamsSchema = z.object({
+  merchantId: z.uuid({ message: "Invalid merchant ID format" }),
+});
+
 export function validationErrorsFormat(error: ZodError): void {
   const fieldError = error.flatten().fieldErrors;
   const errorMessages = Object.entries(fieldError).flat().join(". ");

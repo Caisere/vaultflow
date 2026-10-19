@@ -13,12 +13,13 @@ import {
   createMerchant,
   createMerchantInvitation,
   createMerchantMembership,
+  fetchMerchantMembers,
   fetchMyMerchants,
   findInvitationByTokenHash,
   findMerchantByUserIdAndMerchantId,
   updateInvitationAcceptedAt,
 } from "../respositories/merchant.respository";
-import { Merchant, Merchants } from "../types";
+import { Merchant, MerchantMemberShip, Merchants } from "../types";
 
 const SLUG_MAX_ATTEMPTS = 3;
 
@@ -173,4 +174,29 @@ export async function acceptInvitation(
   } finally {
     client.release();
   }
+}
+
+export async function getMerchantMembers(
+  merchantId: string,
+  userId: string,
+): Promise<MerchantMemberShip[]> {
+  const membership = await findMerchantByUserIdAndMerchantId(
+    userId,
+    merchantId,
+  );
+
+  if (!membership || !["OWNER", "ADMIN"].includes(membership.role)) {
+    throw new AppError(
+      403,
+      "You are not authorized to view members to this merchant.",
+    );
+  }
+
+  const members = await fetchMerchantMembers(merchantId);
+
+  if (!members || members.length === 0) {
+    throw new AppError(404, "No members yet for this merchant");
+  }
+
+  return members;
 }
