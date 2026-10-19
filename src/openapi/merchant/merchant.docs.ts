@@ -9,6 +9,7 @@ import {
 } from "../common";
 import { registry } from "../registry";
 import {
+  AcceptInvitationSchema,
   CreateMerchantMembershipRequest,
   GetMerchantMembersParams,
   GetMerchantMembersSuccessResponse,
@@ -110,6 +111,43 @@ registry.registerPath({
     500: {
       description: "failed to create invitation record",
       content: json(ServerErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/v1/merchants/invitations/accept",
+  tags: ["Merchants"],
+  operationId: "acceptInvitation",
+  security: [{ csrf_token: [] }],
+  summary: "Allow user to accept merchant invitation and create membership",
+  request: {
+    body: {
+      required: true,
+      content: json(AcceptInvitationSchema),
+    },
+  },
+  responses: {
+    200: {
+      description: "Invitation Accepted. You can proceed to dashboard",
+      content: json(SuccessResponse),
+    },
+    400: {
+      description: "Invalid Token",
+      content: json(ValidationErrorSchema),
+    },
+    401: {
+      description: "Unauthorized",
+      content: json(AuthenticationErrorSchema),
+    },
+    404: {
+      description: "Invitation not found",
+      content: json(NotFoundErrorSchema),
+    },
+    409: {
+      description: "You're already a member of this merchant",
+      // content:
     },
   },
 });

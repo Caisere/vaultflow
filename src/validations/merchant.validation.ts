@@ -1,6 +1,7 @@
 import { ZodError } from "zod";
 import { z } from "../lib/zod";
 import { AppError } from "../lib/appError";
+import { logger } from "../lib/logger";
 
 export const createMerchantSchema = z.object({
   name: z.string().trim().min(2, "name is required").max(100),
@@ -27,5 +28,6 @@ export const merchantParamsSchema = z.object({
 export function validationErrorsFormat(error: ZodError): void {
   const fieldError = error.flatten().fieldErrors;
   const errorMessages = Object.entries(fieldError).flat().join(". ");
+  logger.error(errorMessages)
   throw new AppError(400, errorMessages);
 }
