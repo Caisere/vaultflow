@@ -3,6 +3,7 @@ import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
 import {
   acceptInvitation,
   createMerchantService,
+  getMerchantMembers,
   getMyMerchants,
   membershipInvitation,
 } from "../services/merchant.services";
@@ -10,9 +11,11 @@ import {
   acceptInvitationSchema,
   createMerchantInvitationSchema,
   createMerchantSchema,
+  merchantParamsSchema,
   validationErrorsFormat,
 } from "../validations/merchant.validation";
 import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
+import { validateParams } from "../middlewares/validate.params.middleware";
 
 export const merchantRouters = Router();
 
@@ -115,13 +118,38 @@ merchantRouters.post(
 
       const token = parsedToken.data?.token!;
 
-      console.log(token);
-
       await acceptInvitation(userEmail, userId, token);
 
       res.status(201).json({
         success: true,
         message: "Invitation Accepted. You can proceed to dashboard",
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+// ======================
+// Get merchants members
+// ======================
+
+merchantRouters.get(
+  "/:merchantId/members",
+  validateParams(merchantParamsSchema),
+  async (req, res, next) => {
+    try {
+      const { merchantId } = req.params as { merchantId: string };
+      const userId = req.user!.id;
+
+      const members = await getMerchantMembers(merchantId, userId);
+
+      res.status(200).json({
+        success: true,
+        message: "Merchant members retrieved successfully",
+        data: {
+          members,
+        },
       });
     } catch (error) {
       next(error);

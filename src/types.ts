@@ -85,3 +85,15 @@ export type AcceptInvitationData = {
   expires_at: Date;
   accepted_at: Date;
 };
+
+export type MerchantMemberShip = {
+  id: string;
+  merchant_id: string;
+  user_id: string;
+  name: string;
+  status: string;
+  email: string;
+  role: string;
+  created_at: Date;
+  updated_at: Date;
+};

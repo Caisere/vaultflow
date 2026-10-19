@@ -10,6 +10,8 @@ import {
 import { registry } from "../registry";
 import {
   CreateMerchantMembershipRequest,
+  GetMerchantMembersParams,
+  GetMerchantMembersSuccessResponse,
   GetMerchantsSuccessResponse,
   MerchantSchema,
   MerchantSuccessResponse,
@@ -108,6 +110,39 @@ registry.registerPath({
     500: {
       description: "failed to create invitation record",
       content: json(ServerErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/v1/merchants/{merchantId}/members",
+  tags: ["Merchants"],
+  operationId: "getMerchantMembers",
+  summary: "Get members belonging to a specific merchant",
+  request: {
+    params: GetMerchantMembersParams,
+  },
+  responses: {
+    200: {
+      description: "Merchant members retrieved successfully",
+      content: json(GetMerchantMembersSuccessResponse),
+    },
+    400: {
+      description: "Invalid Merchant ID Format",
+      content: json(ValidationErrorSchema),
+    },
+    401: {
+      description: "Unauthorized",
+      content: json(AuthenticationErrorSchema),
+    },
+    403: {
+      description: "You are not authorized to invite members to this merchant",
+      content: json(ForbiddenErrorSchema),
+    },
+    404: {
+      description: "Merchants not found",
+      content: json(NotFoundErrorSchema),
     },
   },
 });

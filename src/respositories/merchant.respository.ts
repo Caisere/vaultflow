@@ -1,5 +1,10 @@
 import { PoolClient } from "pg";
-import { AcceptInvitationData, Merchant, Merchants } from "../types";
+import {
+  AcceptInvitationData,
+  Merchant,
+  MerchantMemberShip,
+  Merchants,
+} from "../types";
 import { pool } from "../lib/db";
 
 export async function createMerchant(
@@ -127,4 +132,21 @@ export async function updateInvitationAcceptedAt(
   );
 
   return result.rowCount === 1;
+}
+
+export async function fetchMerchantMembers(
+  merchantId: string,
+): Promise<MerchantMemberShip[] | null> {
+  const result = await pool.query(
+    `
+      SELECT mm.id, mm.user_id, mm.merchant_id, u.name, u.status, u.email, mm.role, mm.created_at, mm.updated_at
+      FROM merchant_memberships AS mm
+      LEFT JOIN users AS u ON u.id = mm.user_id
+      WHERE merchant_id = $1
+      ORDER BY role   
+    `,
+    [merchantId],
+  );
+
+  return result.rows ?? null;
 }
