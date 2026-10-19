@@ -139,7 +139,7 @@ export async function fetchMerchantMembers(
 ): Promise<MerchantMemberShip[] | null> {
   const result = await pool.query(
     `
-      SELECT mm.id, mm.role, mm.user_id, mm.merchant_id, mm.created_at, mm.updated_at, u.name, u.status, u.email
+      SELECT mm.id, mm.user_id, mm.merchant_id, u.name, u.status, u.email, mm.role, mm.created_at, mm.updated_at
       FROM merchant_memberships AS mm
       LEFT JOIN users AS u ON u.id = mm.user_id
       WHERE merchant_id = $1
