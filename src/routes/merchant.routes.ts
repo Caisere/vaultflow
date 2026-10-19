@@ -16,6 +16,7 @@ import {
 } from "../validations/merchant.validation";
 import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
 import { validateParams } from "../middlewares/validate.params.middleware";
+import { logger } from "../lib/logger";
 
 export const merchantRouters = Router();
 
@@ -110,13 +111,13 @@ merchantRouters.post(
     try {
       const { email: userEmail, id: userId } = req.user!;
 
-      const parsedToken = acceptInvitationSchema.safeParse(req.body.token);
+      const parsedToken = acceptInvitationSchema.safeParse(req.body);
 
       if (!parsedToken.success) {
         validationErrorsFormat(parsedToken.error);
       }
 
-      const token = parsedToken.data?.token!;
+      const {token} = parsedToken.data!;
 
       await acceptInvitation(userEmail, userId, token);
 

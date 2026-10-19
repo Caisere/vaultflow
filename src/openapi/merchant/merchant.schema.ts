@@ -1,4 +1,5 @@
 import {
+  acceptInvitationSchema,
   createMerchantInvitationSchema,
   createMerchantSchema,
 } from "../../validations/merchant.validation";
@@ -7,6 +8,9 @@ import { z } from "../../lib/zod";
 export const MerchantSchema = createMerchantSchema.openapi("MerchantSchema");
 export const CreateMerchantMembershipRequest =
   createMerchantInvitationSchema.openapi("createMerchantInvitationSchema");
+export const AcceptInvitationSchema = acceptInvitationSchema.openapi(
+  "AcceptInvitationSchema",
+);
 
 export const GetMerchantMembersParams = z.object({
   merchantId: z.uuid().openapi({
