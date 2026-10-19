@@ -6,17 +6,18 @@ import {
   getMerchantMembers,
   getMyMerchants,
   membershipInvitation,
+  removeMerchantMember,
 } from "../services/merchant.services";
 import {
   acceptInvitationSchema,
   createMerchantInvitationSchema,
   createMerchantSchema,
+  merchantParamsDeleteSchema,
   merchantParamsSchema,
   validationErrorsFormat,
 } from "../validations/merchant.validation";
 import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
 import { validateParams } from "../middlewares/validate.params.middleware";
-import { logger } from "../lib/logger";
 
 export const merchantRouters = Router();
 
@@ -117,7 +118,7 @@ merchantRouters.post(
         validationErrorsFormat(parsedToken.error);
       }
 
-      const {token} = parsedToken.data!;
+      const { token } = parsedToken.data!;
 
       await acceptInvitation(userEmail, userId, token);
 
@@ -151,6 +152,33 @@ merchantRouters.get(
         data: {
           members,
         },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+// ======================================
+// Remove user from Merchant environment
+// ======================================
+merchantRouters.delete(
+  "/:merchantId/members/:userId",
+  csrfTokenMiddleware,
+  validateParams(merchantParamsDeleteSchema),
+  async (req, res, next) => {
+    try {
+      const { merchantId, userId } = req.params as {
+        merchantId: string;
+        userId: string;
+      };
+      const authUserId = req.user!.id;
+
+      await removeMerchantMember(authUserId, merchantId, userId);
+
+      res.status(200).json({
+        success: true,
+        message: "User removed successfully",
       });
     } catch (error) {
       next(error);
