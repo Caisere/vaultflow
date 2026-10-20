@@ -1,0 +1,59 @@
+import { AppError } from "../lib/appError";
+import { generateApiKey } from "../lib/helper";
+import { logger } from "../lib/logger";
+import { createKey } from "../respositories/api.key.respository";
+import { findMerchantByUserIdAndMerchantId } from "../respositories/merchant.respository";
+import { ApiKeyEnvironment, CreateApiKeyData } from "../types";
+
+type CreateApiKeyResponse = CreateApiKeyData & {
+  api_key: string;
+};
+
+export async function createApiKey(
+  name: string,
+  environment: ApiKeyEnvironment,
+  expiresAt: string | undefined,
+  userId: string,
+  merchantId: string,
+): Promise<CreateApiKeyResponse> {
+  const membership = await findMerchantByUserIdAndMerchantId(
+    userId,
+    merchantId,
+  );
+
+  if (
+    !membership ||
+    !["OWNER", "ADMIN", "DEVELOPER"].includes(membership.role)
+  ) {
+    throw new AppError(
+      403,
+      "You do not have the permission to create api-key for this merchant.",
+    );
+  }
+
+  const { keyIdentifier, keyPrefix, fullApiKey, hashSecretToken } =
+    generateApiKey(environment);
+
+  logger.info({ keyIdentifier, keyPrefix, fullApiKey, hashSecretToken });
+  const expires = expiresAt ? new Date(expiresAt) : null;
+
+  const keyDetails = await createKey(
+    merchantId,
+    name,
+    keyIdentifier,
+    keyPrefix,
+    hashSecretToken,
+    environment,
+    userId,
+    expires,
+  );
+
+  if (!keyDetails) {
+    throw new AppError(
+      500,
+      "Failed to create API_KEY. Please, try again later",
+    );
+  }
+
+  return { ...keyDetails, api_key: fullApiKey };
+}
