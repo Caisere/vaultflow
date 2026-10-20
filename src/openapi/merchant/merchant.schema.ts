@@ -19,6 +19,17 @@ export const GetMerchantMembersParams = z.object({
   }),
 });
 
+export const RemoveMerchantMembersParams = z.object({
+  merchantId: z.uuid().openapi({
+    description: "The unique UUID identifier of the merchant",
+    example: "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
+  }),
+  userId: z.uuid().openapi({
+    description: "The unique UUID identifier of the user",
+    example: "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
+  }),
+});
+
 export const MerchantSuccessResponse = z.object({
   success: z.boolean().openapi({ example: true }),
   message: z

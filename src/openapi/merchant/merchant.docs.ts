@@ -16,8 +16,12 @@ import {
   GetMerchantsSuccessResponse,
   MerchantSchema,
   MerchantSuccessResponse,
+  RemoveMerchantMembersParams,
 } from "./merchant.schema";
 
+// ================
+// create merchant
+// ================
 registry.registerPath({
   method: "post",
   path: "api/v1/merchants",
@@ -53,6 +57,9 @@ registry.registerPath({
   },
 });
 
+// =================
+// get my merchants
+// =================
 registry.registerPath({
   method: "get",
   path: "api/v1/merchants/me",
@@ -78,6 +85,9 @@ registry.registerPath({
   },
 });
 
+// ===========================
+// invite user to merchant WS
+// ===========================
 registry.registerPath({
   method: "post",
   path: "api/v1/merchants/membership-invitation",
@@ -115,6 +125,9 @@ registry.registerPath({
   },
 });
 
+// ===========================
+// accept merchant invitation
+// ===========================
 registry.registerPath({
   method: "post",
   path: "/api/v1/merchants/invitations/accept",
@@ -152,6 +165,9 @@ registry.registerPath({
   },
 });
 
+// =====================
+// get merchant members
+// =====================
 registry.registerPath({
   method: "get",
   path: "/api/v1/merchants/{merchantId}/members",
@@ -180,6 +196,43 @@ registry.registerPath({
     },
     404: {
       description: "Merchants not found",
+      content: json(NotFoundErrorSchema),
+    },
+  },
+});
+
+// =======================
+// remove merchant member
+// =======================
+registry.registerPath({
+  method: "delete",
+  path: "/api/v1/merchants/{merchantId}/members/{userId}",
+  tags: ["Merchants"],
+  operationId: "removeMerchantMember",
+  summary: "Remove member from the specify merchant environment",
+  request: {
+    params: RemoveMerchantMembersParams,
+  },
+  responses: {
+    200: {
+      description: "User removed successfully",
+      content: json(SuccessResponse),
+    },
+    400: {
+      description: "Invalid Merchant ID Format",
+      content: json(ValidationErrorSchema),
+    },
+    401: {
+      description: "Unauthorized",
+      content: json(AuthenticationErrorSchema),
+    },
+    403: {
+      description:
+        "You are not authorized to remove members from this merchant. Please, contact your organization owner to help perform this action",
+      content: json(ForbiddenErrorSchema),
+    },
+    404: {
+      description: "The specified user is not a member of this merchant",
       content: json(NotFoundErrorSchema),
     },
   },

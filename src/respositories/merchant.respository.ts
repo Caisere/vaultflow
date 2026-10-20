@@ -150,3 +150,20 @@ export async function fetchMerchantMembers(
 
   return result.rows ?? null;
 }
+
+export async function deleteMerchantMembership(
+  merchantId: string,
+  userId: string,
+): Promise<{ user_id: string } | null> {
+  const result = await pool.query<{ user_id: string }>(
+    `
+      DELETE FROM merchant_memberships
+      WHERE merchant_id = $1
+        AND user_id = $2
+      RETURNING user_id
+    `,
+    [merchantId, userId],
+  );
+
+  return result.rows[0] ?? null;
+}

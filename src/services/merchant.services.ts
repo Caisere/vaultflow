@@ -13,6 +13,7 @@ import {
   createMerchant,
   createMerchantInvitation,
   createMerchantMembership,
+  deleteMerchantMembership,
   fetchMerchantMembers,
   fetchMyMerchants,
   findInvitationByTokenHash,
@@ -199,4 +200,31 @@ export async function getMerchantMembers(
   }
 
   return members;
+}
+
+export async function removeMerchantMember(
+  authUserId: string,
+  merchantId: string,
+  userId: string,
+): Promise<void> {
+  const membership = await findMerchantByUserIdAndMerchantId(
+    authUserId,
+    merchantId,
+  );
+
+  if (!membership || !["OWNER"].includes(membership.role)) {
+    throw new AppError(
+      403,
+      "You are not authorized to remove members from this merchant. Please, contact your organization owner to help perform this action",
+    );
+  }
+
+  const deletedRecord = await deleteMerchantMembership(merchantId, userId);
+
+  if (!deletedRecord) {
+    throw new AppError(
+      404,
+      "The specified user is not a member of this merchant",
+    );
+  }
 }

@@ -25,9 +25,14 @@ export const merchantParamsSchema = z.object({
   merchantId: z.uuid({ message: "Invalid merchant ID format" }),
 });
 
+export const merchantParamsDeleteSchema = z.object({
+  merchantId: z.uuid({ message: "Invalid merchant ID format" }),
+  userId: z.uuid({ message: "Invalid user ID format" }),
+});
+
 export function validationErrorsFormat(error: ZodError): void {
   const fieldError = error.flatten().fieldErrors;
   const errorMessages = Object.entries(fieldError).flat().join(". ");
-  logger.error(errorMessages)
+  logger.error(errorMessages);
   throw new AppError(400, errorMessages);
 }
