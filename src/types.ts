@@ -107,8 +107,6 @@ export type ApiKeyEnvironment = (typeof apiKeyEnvironments)[number];
 export type CreateApiKeyData = {
   id: string;
   name: string;
-  key_prefix: string;
   environment: ApiKeyEnvironment;
   status: string;
-  expires_at: Date | null;
 };

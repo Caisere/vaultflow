@@ -15,7 +15,7 @@ export async function createKey(
     `
       INSERT INTO api_keys (merchant_id, name, key_identifier, key_prefix, secret_hash, environment, created_by_user_id, expires_at)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-      RETURNING id, name, key_prefix, environment, status, expires_at
+      RETURNING id, name, environment, status
     `,
     [
       merchantId,

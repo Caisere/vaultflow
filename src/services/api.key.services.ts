@@ -33,8 +33,7 @@ export async function createApiKey(
 
   const { keyIdentifier, keyPrefix, fullApiKey, hashSecretToken } =
     generateApiKey(environment);
-
-  logger.info({ keyIdentifier, keyPrefix, fullApiKey, hashSecretToken });
+    
   const expires = expiresAt ? new Date(expiresAt) : null;
 
   const keyDetails = await createKey(

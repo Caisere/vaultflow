@@ -111,7 +111,7 @@ export function generateApiKey(environment: ApiKeyEnvironment) {
   // generate secure secret token
   const secretToken = randomBytes(32).toString("base64url");
 
-  const keyPrefix = `${envPrefix}_${keyIdentifier.substring(0, 4)}*********************`;
+  const keyPrefix = `${envPrefix}_${keyIdentifier.substring(0, 4)}***************`;
 
   const fullApiKey = `${envPrefix}_${keyIdentifier}_${secretToken}`;
 

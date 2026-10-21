@@ -35,8 +35,6 @@ apiKeyRouters.post(
         merchantId,
       );
 
-      logger.info(apiKeyDetails);
-
       res.status(201).json({
         success: true,
         message: "API_KEY successfully created",
