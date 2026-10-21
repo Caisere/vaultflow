@@ -18,6 +18,7 @@ import {
 } from "../validations/merchant.validation";
 import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
 import { validateParams } from "../middlewares/validate.params.middleware";
+import { apiKeyRouters } from "./api.key.routes";
 
 export const merchantRouters = Router();
 
@@ -26,6 +27,7 @@ export const merchantRouters = Router();
 // ================
 
 merchantRouters.use(authenticateMiddleware);
+merchantRouters.use("/:merchantId/api-key", apiKeyRouters);
 
 merchantRouters.post("/", csrfTokenMiddleware, async (req, res, next) => {
   try {

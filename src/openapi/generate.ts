@@ -3,6 +3,7 @@ import { registry } from "./registry";
 import "./auth/auth.docs";
 import "./health/health.docs";
 import "./merchant/merchant.docs";
+import "./apikey/apikey.docs";
 import { env } from "../config/env";
 
 export function buildOpenApiDoc() {

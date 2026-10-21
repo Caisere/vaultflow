@@ -8,6 +8,7 @@ import crypto, {
 } from "node:crypto";
 import { env } from "../config/env";
 import { AppError } from "./appError";
+import { ApiKeyEnvironment } from "../types";
 
 export function generateOtp(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
@@ -100,4 +101,28 @@ export function buildInvitationUrl(token: string): string {
   url.searchParams.set("token", token);
 
   return url.toString();
+}
+
+export function generateApiKey(environment: ApiKeyEnvironment) {
+  const keyIdentifier = randomBytes(4).toString("hex");
+
+  const envPrefix = environment === "TEST" ? "sk_test" : "sk_live";
+
+  // generate secure secret token
+  const secretToken = randomBytes(32).toString("base64url");
+
+  const keyPrefix = `${envPrefix}_${keyIdentifier.substring(0, 4)}***************`;
+
+  const fullApiKey = `${envPrefix}_${keyIdentifier}_${secretToken}`;
+
+  const hashSecretToken = createHash("sha256")
+    .update(secretToken)
+    .digest("hex");
+
+  return {
+    keyIdentifier,
+    keyPrefix,
+    fullApiKey,
+    hashSecretToken,
+  };
 }

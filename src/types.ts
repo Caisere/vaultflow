@@ -1,3 +1,5 @@
+import { apiKeyEnvEnum } from "./validations/api.key.validation";
+
 export type ApiResponse<T> = {
   success: boolean;
   message: string;
@@ -96,4 +98,15 @@ export type MerchantMemberShip = {
   role: string;
   created_at: Date;
   updated_at: Date;
+};
+
+export const apiKeyEnvironments = ["TEST", "LIVE"] as const;
+
+export type ApiKeyEnvironment = (typeof apiKeyEnvironments)[number];
+
+export type CreateApiKeyData = {
+  id: string;
+  name: string;
+  environment: ApiKeyEnvironment;
+  status: string;
 };
