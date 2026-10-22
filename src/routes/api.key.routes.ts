@@ -7,7 +7,6 @@ import {
 import { validateParams } from "../middlewares/validate.params.middleware";
 import { createApiKeySchema } from "../validations/api.key.validation";
 import { createApiKey } from "../services/api.key.services";
-import { logger } from "../lib/logger";
 
 export const apiKeyRouters = Router({ mergeParams: true });
 
