@@ -1,6 +1,5 @@
 import { AppError } from "../lib/appError";
 import { generateApiKey } from "../lib/helper";
-import { logger } from "../lib/logger";
 import { createKey } from "../respositories/api.key.respository";
 import { findMerchantByUserIdAndMerchantId } from "../respositories/merchant.respository";
 import { ApiKeyEnvironment, CreateApiKeyData } from "../types";
@@ -33,7 +32,7 @@ export async function createApiKey(
 
   const { keyIdentifier, keyPrefix, fullApiKey, hashSecretToken } =
     generateApiKey(environment);
-    
+
   const expires = expiresAt ? new Date(expiresAt) : null;
 
   const keyDetails = await createKey(
