@@ -6,7 +6,7 @@ import {
 } from "../validations/merchant.validation";
 import { validateParams } from "../middlewares/validate.params.middleware";
 import { createApiKeySchema } from "../validations/api.key.validation";
-import { createApiKey } from "../services/api.key.services";
+import { createApiKey, getApiKeys } from "../services/api.key.services";
 
 export const apiKeyRouters = Router({ mergeParams: true });
 
@@ -39,6 +39,31 @@ apiKeyRouters.post(
         message: "API_KEY successfully created",
         data: {
           apiKeyDetails,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+apiKeyRouters.get(
+  "/",
+  validateParams(merchantParamsSchema),
+  async (req, res, next) => {
+    try {
+      const userId = req.user!.id;
+      const { merchantId } = req.params as { merchantId: string };
+
+      const query = req.query;
+
+      const apiKeys = await getApiKeys(userId, merchantId, query);
+
+      res.status(200).json({
+        success: true,
+        message: "Merchant API_KEYS retrieved",
+        data: {
+          apiKeys,
         },
       });
     } catch (error) {
