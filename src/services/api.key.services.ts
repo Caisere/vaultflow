@@ -60,6 +60,8 @@ export type GetApiKeysQueryType = {
   name?: string;
   status?: string;
   environment?: string;
+  page: number;
+  limit: number;
 };
 
 export async function getApiKeys(

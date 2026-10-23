@@ -5,7 +5,10 @@ import {
   validationErrorsFormat,
 } from "../validations/merchant.validation";
 import { validateParams } from "../middlewares/validate.params.middleware";
-import { createApiKeySchema } from "../validations/api.key.validation";
+import {
+  createApiKeySchema,
+  getApiKeysQuerySchema,
+} from "../validations/api.key.validation";
 import { createApiKey, getApiKeys } from "../services/api.key.services";
 
 export const apiKeyRouters = Router({ mergeParams: true });
@@ -55,7 +58,13 @@ apiKeyRouters.get(
       const userId = req.user!.id;
       const { merchantId } = req.params as { merchantId: string };
 
-      const query = req.query;
+      const parsedQuery = getApiKeysQuerySchema.safeParse(req.query);
+
+      if (!parsedQuery.success) {
+        validationErrorsFormat(parsedQuery.error);
+      }
+
+      const query = parsedQuery.data!;
 
       const apiKeys = await getApiKeys(userId, merchantId, query);
 

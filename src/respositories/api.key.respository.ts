@@ -60,12 +60,20 @@ export async function fetchApiKeys(
     conditionIndex++;
   }
 
+  const offset = (filters.page - 1) * filters.limit;
+
+  values.push(filters.limit);
+  const limitIdx = values.length;
+
+  values.push(offset);
+  const offsetIdx = values.length;
+
   const whereClause =
     conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const result = await pool.query(
     `
-      SELECT 
+      SELECT
         ak.id, 
         ak.name, 
         ak.key_prefix, 
@@ -75,10 +83,13 @@ export async function fetchApiKeys(
         ak.expires_at, 
         ak.last_used_at,
         u.name as created_by
+        COUNT(*)::int AS total 
       FROM api_keys AS ak
       LEFT JOIN users AS u ON u.user_id = ak.created_by_user_id
       ${whereClause}
       ORDER BY ak.created_at DESC
+      LIMIT $${limitIdx}
+      OFFSET $${offsetIdx}
     `,
     values,
   );
