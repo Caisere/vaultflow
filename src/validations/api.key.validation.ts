@@ -43,5 +43,5 @@ export const getApiKeysQuerySchema = z.object({
     .max(100)
     .default(20)
     .openapi({ example: "10" }),
-  page: z.coerce.number().int().min(0).default(0).openapi({ example: "1" }),
+  page: z.coerce.number().int().min(1).default(1).openapi({ example: "1" }),
 });
