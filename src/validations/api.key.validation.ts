@@ -23,3 +23,25 @@ export const createApiKeySchema = z.object({
     })
     .openapi({ example: "2027-12-01T00:00:00.000Z" }),
 });
+
+export const getApiKeysQuerySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .openapi({ example: "Payments backend" }),
+  status: z
+    .enum(["ACTIVE", "INACTIVE"])
+    .optional()
+    .openapi({ example: "ACTIVE" }),
+  environment: z.enum(["TEST", "LIVE"]).optional().openapi({ example: "LIVE" }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(20)
+    .openapi({ example: "10" }),
+  page: z.coerce.number().int().min(1).default(1).openapi({ example: "1" }),
+});

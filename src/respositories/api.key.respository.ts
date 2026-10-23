@@ -1,4 +1,5 @@
 import { pool } from "../lib/db";
+import { GetApiKeysQueryType } from "../services/api.key.services";
 import { ApiKeyEnvironment, CreateApiKeyData } from "../types";
 
 export async function createKey(
@@ -30,4 +31,68 @@ export async function createKey(
   );
 
   return request.rows[0] ?? null;
+}
+
+export async function fetchApiKeys(
+  merchantId: string,
+  filters: GetApiKeysQueryType,
+) {
+  const conditions: string[] = ["ak.merchant_id = $1"];
+  const values: unknown[] = [merchantId];
+
+  let conditionIndex = 1;
+
+  if (filters.name) {
+    conditions.push(`ak.name ILIKE $${conditionIndex}`);
+    values.push(`%${filters.name.toUpperCase()}%`);
+    conditionIndex++;
+  }
+
+  if (filters.status) {
+    conditions.push(`ak.status = $${conditionIndex}`);
+    values.push(filters.status.toUpperCase());
+    conditionIndex++;
+  }
+
+  if (filters.environment) {
+    conditions.push(`ak.environment = $${conditionIndex}`);
+    values.push(filters.environment.toUpperCase());
+    conditionIndex++;
+  }
+
+  const offset = (filters.page - 1) * filters.limit;
+
+  values.push(filters.limit);
+  const limitIdx = values.length;
+
+  values.push(offset);
+  const offsetIdx = values.length;
+
+  const whereClause =
+    conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  const result = await pool.query(
+    `
+      SELECT
+        ak.id, 
+        ak.name, 
+        ak.key_prefix, 
+        ak.environment, 
+        ak.status, 
+        ak.revoked_at, 
+        ak.expires_at, 
+        ak.last_used_at,
+        u.name as created_by
+        COUNT(*)::int AS total 
+      FROM api_keys AS ak
+      LEFT JOIN users AS u ON u.user_id = ak.created_by_user_id
+      ${whereClause}
+      ORDER BY ak.created_at DESC
+      LIMIT $${limitIdx}
+      OFFSET $${offsetIdx}
+    `,
+    values,
+  );
+
+  return result.rows;
 }

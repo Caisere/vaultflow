@@ -1,6 +1,6 @@
 import { AppError } from "../lib/appError";
 import { generateApiKey } from "../lib/helper";
-import { createKey } from "../respositories/api.key.respository";
+import { createKey, fetchApiKeys } from "../respositories/api.key.respository";
 import { findMerchantByUserIdAndMerchantId } from "../respositories/merchant.respository";
 import { ApiKeyEnvironment, CreateApiKeyData } from "../types";
 
@@ -54,4 +54,35 @@ export async function createApiKey(
   }
 
   return { ...keyDetails, api_key: fullApiKey };
+}
+
+export type GetApiKeysQueryType = {
+  name?: string;
+  status?: string;
+  environment?: string;
+  page: number;
+  limit: number;
+};
+
+export async function getApiKeys(
+  userId: string,
+  merchantId: string,
+  query: GetApiKeysQueryType,
+) {
+  const membership = await findMerchantByUserIdAndMerchantId(
+    userId,
+    merchantId,
+  );
+
+  if (
+    !membership ||
+    !["OWNER", "ADMIN", "DEVELOPER"].includes(membership.role)
+  ) {
+    throw new AppError(
+      403,
+      "You do not have the permission to create api-key for this merchant.",
+    );
+  }
+
+  const apiKeys = await fetchApiKeys(merchantId, query);
 }
