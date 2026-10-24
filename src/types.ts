@@ -110,3 +110,24 @@ export type CreateApiKeyData = {
   environment: ApiKeyEnvironment;
   status: string;
 };
+
+export type GetApiKeysQueryType = {
+  name?: string;
+  status?: string;
+  environment?: string;
+  page: number;
+  limit: number;
+};
+
+export type ApiKeysData = {
+  id: string;
+  name: string;
+  key_prefix: string;
+  environment: ApiKeyEnvironment;
+  status: string;
+  revoked_at: Date | null;
+  expires_at: Date | null;
+  last_used_at: Date | null;
+  created_at: Date;
+  total: number;
+};

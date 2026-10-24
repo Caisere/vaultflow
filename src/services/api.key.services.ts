@@ -2,7 +2,11 @@ import { AppError } from "../lib/appError";
 import { generateApiKey } from "../lib/helper";
 import { createKey, fetchApiKeys } from "../respositories/api.key.respository";
 import { findMerchantByUserIdAndMerchantId } from "../respositories/merchant.respository";
-import { ApiKeyEnvironment, CreateApiKeyData } from "../types";
+import {
+  ApiKeyEnvironment,
+  CreateApiKeyData,
+  GetApiKeysQueryType,
+} from "../types";
 
 type CreateApiKeyResponse = CreateApiKeyData & {
   api_key: string;
@@ -56,14 +60,6 @@ export async function createApiKey(
   return { ...keyDetails, api_key: fullApiKey };
 }
 
-export type GetApiKeysQueryType = {
-  name?: string;
-  status?: string;
-  environment?: string;
-  page: number;
-  limit: number;
-};
-
 export async function getApiKeys(
   userId: string,
   merchantId: string,
@@ -80,9 +76,18 @@ export async function getApiKeys(
   ) {
     throw new AppError(
       403,
-      "You do not have the permission to create api-key for this merchant.",
+      "You do not have the permission to view api-keys of this merchant.",
     );
   }
 
-  const apiKeys = await fetchApiKeys(merchantId, query);
+  const rows = await fetchApiKeys(merchantId, query);
+
+  if (rows.length === 0) {
+    return { total: 0, apiKeys: [] };
+  }
+
+  const total = rows[0].total;
+  const apiKeys = rows.map(({ total, ...apiKeyDetails }) => apiKeyDetails);
+
+  return {total, apiKeys};
 }

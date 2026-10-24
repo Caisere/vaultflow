@@ -66,13 +66,14 @@ apiKeyRouters.get(
 
       const query = parsedQuery.data!;
 
-      const apiKeys = await getApiKeys(userId, merchantId, query);
+      const { apiKeys, total } = await getApiKeys(userId, merchantId, query);
 
       res.status(200).json({
         success: true,
         message: "Merchant API_KEYS retrieved",
         data: {
           apiKeys,
+          total,
         },
       });
     } catch (error) {

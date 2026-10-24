@@ -1,6 +1,10 @@
 import { pool } from "../lib/db";
-import { GetApiKeysQueryType } from "../services/api.key.services";
-import { ApiKeyEnvironment, CreateApiKeyData } from "../types";
+import {
+  ApiKeyEnvironment,
+  ApiKeysData,
+  CreateApiKeyData,
+  GetApiKeysQueryType,
+} from "../types";
 
 export async function createKey(
   merchantId: string,
@@ -36,11 +40,11 @@ export async function createKey(
 export async function fetchApiKeys(
   merchantId: string,
   filters: GetApiKeysQueryType,
-) {
+): Promise<ApiKeysData[]> {
   const conditions: string[] = ["ak.merchant_id = $1"];
   const values: unknown[] = [merchantId];
 
-  let conditionIndex = 1;
+  let conditionIndex = 2;
 
   if (filters.name) {
     conditions.push(`ak.name ILIKE $${conditionIndex}`);
@@ -71,7 +75,7 @@ export async function fetchApiKeys(
   const whereClause =
     conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-  const result = await pool.query(
+  const result = await pool.query<ApiKeysData>(
     `
       SELECT
         ak.id, 
@@ -82,10 +86,10 @@ export async function fetchApiKeys(
         ak.revoked_at, 
         ak.expires_at, 
         ak.last_used_at,
-        u.name as created_by
-        COUNT(*)::int AS total 
+        u.name as created_by,
+        (COUNT(*) OVER())::INT AS total 
       FROM api_keys AS ak
-      LEFT JOIN users AS u ON u.user_id = ak.created_by_user_id
+      LEFT JOIN users AS u ON u.id = ak.created_by_user_id
       ${whereClause}
       ORDER BY ak.created_at DESC
       LIMIT $${limitIdx}
