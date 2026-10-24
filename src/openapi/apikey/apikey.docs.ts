@@ -1,13 +1,19 @@
 import {
   AuthenticationErrorSchema,
   ForbiddenErrorSchema,
+  NotFoundErrorSchema,
   ServerErrorSchema,
   ValidationErrorSchema,
   json,
 } from "../common";
 import { GetMerchantMembersParams } from "../merchant/merchant.schema";
 import { registry } from "../registry";
-import { ApiKeySuccessResponse, CreateApiKeySchema } from "./apikey.schema";
+import {
+  ApiKeySuccessResponse,
+  CreateApiKeySchema,
+  GetApiKetQuerySchema,
+  GetApiKeySuccessResponse,
+} from "./apikey.schema";
 
 registry.registerPath({
   method: "post",
@@ -45,6 +51,41 @@ registry.registerPath({
     500: {
       description: "Failed to create API_KEY. Please, try again later",
       content: json(ServerErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/v1/merchants/{merchantId}/api-key",
+  tags: ["Api-Key"],
+  operationId: "getApiKeys",
+  summary: "Return the api-keys created by merchant",
+  request: {
+    params: GetMerchantMembersParams,
+    query: GetApiKetQuerySchema,
+  },
+  responses: {
+    200: {
+      description: "Merchant API_KEYs retrieved",
+      content: json(GetApiKeySuccessResponse),
+    },
+    400: {
+      description: "Validation failed",
+      content: json(ValidationErrorSchema),
+    },
+    401: {
+      description: "Unauthorized or Invalid csrf token",
+      content: json(AuthenticationErrorSchema),
+    },
+    403: {
+      description:
+        "You do not have the permission to view api-keys of this merchant.",
+      content: json(ForbiddenErrorSchema),
+    },
+    404: {
+      description: "No Api-Keys created for this merchant yet.",
+      content: json(NotFoundErrorSchema),
     },
   },
 });
