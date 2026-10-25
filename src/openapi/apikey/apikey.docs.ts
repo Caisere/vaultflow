@@ -82,10 +82,6 @@ registry.registerPath({
       description:
         "You do not have the permission to view api-keys of this merchant.",
       content: json(ForbiddenErrorSchema),
-    },
-    404: {
-      description: "No Api-Keys created for this merchant yet.",
-      content: json(NotFoundErrorSchema),
-    },
+    }
   },
 });
