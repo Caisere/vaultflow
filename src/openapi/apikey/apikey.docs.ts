@@ -1,7 +1,6 @@
 import {
   AuthenticationErrorSchema,
   ForbiddenErrorSchema,
-  NotFoundErrorSchema,
   ServerErrorSchema,
   ValidationErrorSchema,
   json,
