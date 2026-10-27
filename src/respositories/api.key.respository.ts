@@ -102,9 +102,9 @@ export async function fetchApiKey(
   merchantId: string,
   apiKeyId: string,
 ): Promise<ApiKeyData | null> {
-  const result = await pool.query(
+  const result = await pool.query<ApiKeyData>(
     `
-      SELECT ak.id, ak.name, ak.key_prefix, ak.environment, ak.status, u.name AS createdBy, ak.revoked_at, ak.expires_at, ak.last_used_at, ak.created_at, ak.updated_at
+      SELECT ak.id, ak.name, ak.key_prefix, ak.environment, ak.status, u.name AS created_by, ak.revoked_at, ak.expires_at, ak.last_used_at, ak.created_at, ak.updated_at
       FROM api_keys
       LEFT JOIN users u ON u.id = ak.created_by_user_id
       WHERE id = $1
