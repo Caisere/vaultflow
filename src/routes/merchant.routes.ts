@@ -27,7 +27,7 @@ export const merchantRouters = Router();
 // ================
 
 merchantRouters.use(authenticateMiddleware);
-merchantRouters.use("/:merchantId/api-key", apiKeyRouters);
+merchantRouters.use("/:merchantId/api-keys", apiKeyRouters);
 
 merchantRouters.post("/", csrfTokenMiddleware, async (req, res, next) => {
   try {

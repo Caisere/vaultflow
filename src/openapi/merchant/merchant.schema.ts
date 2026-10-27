@@ -61,8 +61,8 @@ const MerchantMembersSchema = z
     email: z.string().openapi({ example: "example@email.com" }),
     status: z.string().openapi({ example: "ACTIVE" }),
     role: z.string().openapi({ example: "DEVELOPER" }),
-    created_at: z.date().openapi({ example: "2026-12-01T23:12:23:00" }),
-    updated_at: z.date().openapi({ example: "2026-12-01T23:12:23:00" }),
+    created_at: z.iso.datetime().openapi({ example: "2026-12-01T23:12:23:00" }),
+    updated_at: z.iso.datetime().openapi({ example: "2026-12-01T23:12:23:00" }),
   })
   .openapi("Merchant");
 

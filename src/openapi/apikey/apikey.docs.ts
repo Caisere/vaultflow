@@ -90,7 +90,7 @@ registry.registerPath({
 
 registry.registerPath({
   method: "get",
-  path: "/api/v1/merchants/{merchantId}/api-key/{apikeyId}",
+  path: "/api/v1/merchants/{merchantId}/api-key/{apiKeyId}",
   tags: ["Api-Key"],
   operationId: "getApiKey",
   summary: "Return the details for the selected api-key",
