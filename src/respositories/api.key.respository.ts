@@ -1,5 +1,6 @@
 import { pool } from "../lib/db";
 import {
+  ApiKeyData,
   ApiKeyEnvironment,
   ApiKeysData,
   CreateApiKeyData,
@@ -83,10 +84,6 @@ export async function fetchApiKeys(
         ak.key_prefix, 
         ak.environment, 
         ak.status, 
-        ak.revoked_at, 
-        ak.expires_at, 
-        ak.last_used_at,
-        u.name as created_by,
         (COUNT(*) OVER())::INT AS total 
       FROM api_keys AS ak
       LEFT JOIN users AS u ON u.id = ak.created_by_user_id
@@ -99,4 +96,22 @@ export async function fetchApiKeys(
   );
 
   return result.rows;
+}
+
+export async function fetchApiKey(
+  merchantId: string,
+  apiKeyId: string,
+): Promise<ApiKeyData | null> {
+  const result = await pool.query(
+    `
+      SELECT ak.id, ak.name, ak.key_prefix, ak.environment, ak.status, u.name AS createdBy, ak.revoked_at, ak.expires_at, ak.last_used_at, ak.created_at, ak.updated_at
+      FROM api_keys
+      LEFT JOIN users u ON u.id = ak.created_by_user_id
+      WHERE id = $1
+        AND merchant_id = $2 
+    `,
+    [apiKeyId, merchantId],
+  );
+
+  return result.rows[0] ?? null;
 }

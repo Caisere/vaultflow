@@ -1,8 +1,13 @@
 import { AppError } from "../lib/appError";
 import { generateApiKey } from "../lib/helper";
-import { createKey, fetchApiKeys } from "../respositories/api.key.respository";
+import {
+  createKey,
+  fetchApiKey,
+  fetchApiKeys,
+} from "../respositories/api.key.respository";
 import { findMerchantByUserIdAndMerchantId } from "../respositories/merchant.respository";
 import {
+  ApiKeyData,
   ApiKeyEnvironment,
   CreateApiKeyData,
   GetApiKeysQueryType,
@@ -89,5 +94,34 @@ export async function getApiKeys(
   const total = rows[0].total;
   const apiKeys = rows.map(({ total, ...apiKeyDetails }) => apiKeyDetails);
 
-  return {total, apiKeys};
+  return { total, apiKeys };
+}
+
+export async function getApiKey(
+  userId: string,
+  merchantId: string,
+  apiKeyId: string,
+): Promise<ApiKeyData> {
+  const membership = await findMerchantByUserIdAndMerchantId(
+    userId,
+    merchantId,
+  );
+
+  if (
+    !membership ||
+    !["OWNER", "ADMIN", "DEVELOPER"].includes(membership.role)
+  ) {
+    throw new AppError(
+      403,
+      "You do not have the permission to view this api-key details of this merchant.",
+    );
+  }
+
+  const apiKeyDetails = await fetchApiKey(merchantId, apiKeyId);
+
+  if (!apiKeyDetails) {
+    throw new AppError(404, "Api-Key not found. Might have been deleted");
+  }
+
+  return apiKeyDetails;
 }

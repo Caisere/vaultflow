@@ -25,6 +25,8 @@ export const merchantParamsSchema = z.object({
   merchantId: z.uuid({ message: "Invalid merchant ID format" }),
 });
 
+export type merchantParamsType = z.infer<typeof merchantParamsSchema>;
+
 export const merchantParamsDeleteSchema = z.object({
   merchantId: z.uuid({ message: "Invalid merchant ID format" }),
   userId: z.uuid({ message: "Invalid user ID format" }),

@@ -2,14 +2,21 @@ import { Router } from "express";
 import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
 import {
   merchantParamsSchema,
+  merchantParamsType,
   validationErrorsFormat,
 } from "../validations/merchant.validation";
 import { validateParams } from "../middlewares/validate.params.middleware";
 import {
+  apiKeyParamsSchema,
   createApiKeySchema,
   getApiKeysQuerySchema,
+  GetApiKeyDetailsParamsType,
 } from "../validations/api.key.validation";
-import { createApiKey, getApiKeys } from "../services/api.key.services";
+import {
+  createApiKey,
+  getApiKey,
+  getApiKeys,
+} from "../services/api.key.services";
 
 export const apiKeyRouters = Router({ mergeParams: true });
 
@@ -20,7 +27,7 @@ apiKeyRouters.post(
   async (req, res, next) => {
     try {
       const userId = req.user!.id;
-      const { merchantId } = req.params as { merchantId: string };
+      const { merchantId } = req.params as merchantParamsType;
 
       const parsedBody = createApiKeySchema.safeParse(req.body);
 
@@ -56,7 +63,7 @@ apiKeyRouters.get(
   async (req, res, next) => {
     try {
       const userId = req.user!.id;
-      const { merchantId } = req.params as { merchantId: string };
+      const { merchantId } = req.params as merchantParamsType;
 
       const parsedQuery = getApiKeysQuerySchema.safeParse(req.query);
 
@@ -74,6 +81,29 @@ apiKeyRouters.get(
         data: {
           apiKeys,
           total,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+apiKeyRouters.get(
+  "/:apiKeyId",
+  validateParams(apiKeyParamsSchema),
+  async (req, res, next) => {
+    try {
+      const userId = req.user!.id;
+      const { merchantId, apiKeyId } = req.params as GetApiKeyDetailsParamsType;
+
+      const apiKeyDetails = await getApiKey(userId, merchantId, apiKeyId);
+
+      res.status(200).json({
+        success: true,
+        message: "Api key details successfully retrieved",
+        data: {
+          apiKeyDetails,
         },
       });
     } catch (error) {
