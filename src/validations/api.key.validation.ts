@@ -45,3 +45,10 @@ export const getApiKeysQuerySchema = z.object({
     .openapi({ example: "10" }),
   page: z.coerce.number().int().min(1).default(1).openapi({ example: "1" }),
 });
+
+export const apiKeyParamsSchema = z.object({
+  merchantId: z.uuid({ message: "Invalid merchant ID format" }),
+  apiKeyId: z.uuid({ message: "Invalid Api-Key format" }),
+});
+
+export type GetApiKeyDetailsParamsType = z.infer<typeof apiKeyParamsSchema>;

@@ -1,6 +1,8 @@
+import { apiKeyParamsSchema } from "../../validations/api.key.validation";
 import {
   AuthenticationErrorSchema,
   ForbiddenErrorSchema,
+  NotFoundErrorSchema,
   ServerErrorSchema,
   ValidationErrorSchema,
   json,
@@ -11,6 +13,7 @@ import {
   ApiKeySuccessResponse,
   CreateApiKeySchema,
   GetApiKetQuerySchema,
+  GetApiKeysSuccessResponse,
   GetApiKeySuccessResponse,
 } from "./apikey.schema";
 
@@ -67,6 +70,36 @@ registry.registerPath({
   responses: {
     200: {
       description: "Merchant API_KEYs retrieved",
+      content: json(GetApiKeysSuccessResponse),
+    },
+    400: {
+      description: "Validation failed",
+      content: json(ValidationErrorSchema),
+    },
+    401: {
+      description: "Unauthorized or Invalid csrf token",
+      content: json(AuthenticationErrorSchema),
+    },
+    403: {
+      description:
+        "You do not have the permission to view api-keys of this merchant.",
+      content: json(ForbiddenErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/v1/merchants/{merchantId}/api-key/{apiKeyId}",
+  tags: ["Api-Key"],
+  operationId: "getApiKey",
+  summary: "Return the details for the selected api-key",
+  request: {
+    params: apiKeyParamsSchema,
+  },
+  responses: {
+    200: {
+      description: "Api key details successfully retrieved",
       content: json(GetApiKeySuccessResponse),
     },
     400: {
@@ -81,6 +114,10 @@ registry.registerPath({
       description:
         "You do not have the permission to view api-keys of this merchant.",
       content: json(ForbiddenErrorSchema),
-    }
+    },
+    404: {
+      description: "Api-Key not found. Might have been deleted",
+      content: json(NotFoundErrorSchema),
+    },
   },
 });

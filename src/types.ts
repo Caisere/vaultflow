@@ -125,9 +125,19 @@ export type ApiKeysData = {
   key_prefix: string;
   environment: ApiKeyEnvironment;
   status: string;
+  // created_by: string;
+  // revoked_at: Date | null;
+  // expires_at: Date | null;
+  // last_used_at: Date | null;
+  // created_at: Date;
+  total: number;
+};
+
+export type ApiKeyData = Omit<ApiKeysData, "total"> & {
   revoked_at: Date | null;
   expires_at: Date | null;
   last_used_at: Date | null;
+  created_by: string | null;
   created_at: Date;
-  total: number;
+  updated_at: Date;
 };

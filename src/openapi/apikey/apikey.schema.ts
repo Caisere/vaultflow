@@ -30,17 +30,50 @@ const ApiKeysResponseSchema = z.object({
   key_prefix: z.string().openapi({ example: "sk_test_7fjg...." }),
   status: z.string().openapi({ example: "ACTIVE" }),
   environment: z.enum(["TEST", "LIVE"]).openapi({ example: "TEST" }),
-  expires_at: z.date().openapi({ example: "2026-12-01T23:12:23:00" }),
-  revoked_at: z.date().openapi({ example: "2026-12-01T23:12:23:00" }),
-  last_used_at: z.date().openapi({ example: "2026-12-01T23:12:23:00" }),
-  created_at: z.date().openapi({ example: "2026-12-01T23:12:23:00" }),
   total: z.number().openapi({ example: 10 }),
 });
 
-export const GetApiKeySuccessResponse = z.object({
+const ApiKeyResponseSchema = z.object({
+  id: z.string().openapi({ example: "ht4243-2342-ftgs..." }),
+  name: z.string().openapi({ example: "Payments backend" }),
+  key_prefix: z.string().openapi({ example: "sk_test_7fjg...." }),
+  status: z.string().openapi({ example: "ACTIVE" }),
+  created_by: z.string().openapi({ example: "Omoshola E" }),
+  environment: z.enum(["TEST", "LIVE"]).openapi({ example: "TEST" }),
+  expires_at: z.iso
+    .datetime()
+    .nullable()
+    .openapi({ example: "2026-12-01T23:12:23:00" }),
+  revoked_at: z.iso
+    .datetime()
+    .nullable()
+    .openapi({ example: "2026-12-01T23:12:23:00" }),
+  last_used_at: z.iso
+    .datetime()
+    .nullable()
+    .openapi({ example: "2026-12-01T23:12:23:00" }),
+  created_at: z.iso
+    .datetime()
+    .nullable()
+    .openapi({ example: "2026-12-01T23:12:23:00" }),
+  updated_at: z.iso
+    .datetime()
+    .nullable()
+    .openapi({ example: "2026-12-01T23:12:23:00" }),
+});
+
+export const GetApiKeysSuccessResponse = z.object({
   success: z.boolean().openapi({ example: true }),
   message: z.string().openapi({ example: "API_KEY successfully created" }),
   data: z.object({
     apiKeys: z.array(ApiKeysResponseSchema),
   }),
+});
+
+export const GetApiKeySuccessResponse = z.object({
+  success: z.boolean().openapi({ example: true }),
+  message: z
+    .string()
+    .openapi({ example: "Api key details successfully retrieved" }),
+  data: z.object({ apiKeyDetails: ApiKeyResponseSchema }),
 });
