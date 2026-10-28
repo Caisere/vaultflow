@@ -1,9 +1,12 @@
 import { AppError } from "../lib/appError";
+import { pool } from "../lib/db";
 import { generateApiKey } from "../lib/helper";
 import {
   createKey,
   fetchApiKey,
   fetchApiKeys,
+  revokeKey,
+  selectApiKeyForUpdate,
 } from "../respositories/api.key.respository";
 import { findMerchantByUserIdAndMerchantId } from "../respositories/merchant.respository";
 import {
@@ -11,7 +14,10 @@ import {
   ApiKeyEnvironment,
   CreateApiKeyData,
   GetApiKeysQueryType,
+  RevokeApiKeyData,
 } from "../types";
+
+const PERMITTED_ROLES = ["OWNER", "ADMIN", "DEVELOPER"];
 
 type CreateApiKeyResponse = CreateApiKeyData & {
   api_key: string;
@@ -29,10 +35,7 @@ export async function createApiKey(
     merchantId,
   );
 
-  if (
-    !membership ||
-    !["OWNER", "ADMIN", "DEVELOPER"].includes(membership.role)
-  ) {
+  if (!membership || !PERMITTED_ROLES.includes(membership.role)) {
     throw new AppError(
       403,
       "You do not have the permission to create api-key for this merchant.",
@@ -75,10 +78,7 @@ export async function getApiKeys(
     merchantId,
   );
 
-  if (
-    !membership ||
-    !["OWNER", "ADMIN", "DEVELOPER"].includes(membership.role)
-  ) {
+  if (!membership || !PERMITTED_ROLES.includes(membership.role)) {
     throw new AppError(
       403,
       "You do not have the permission to view api-keys of this merchant.",
@@ -107,10 +107,7 @@ export async function getApiKey(
     merchantId,
   );
 
-  if (
-    !membership ||
-    !["OWNER", "ADMIN", "DEVELOPER"].includes(membership.role)
-  ) {
+  if (!membership || !PERMITTED_ROLES.includes(membership.role)) {
     throw new AppError(
       403,
       "You do not have the permission to view this api-key details of this merchant.",
@@ -124,4 +121,60 @@ export async function getApiKey(
   }
 
   return apiKeyDetails;
+}
+
+export async function revokeApiKey(
+  userId: string,
+  merchantId: string,
+  apiKeyId: string,
+): Promise<RevokeApiKeyData> {
+  const membership = await findMerchantByUserIdAndMerchantId(
+    userId,
+    merchantId,
+  );
+
+  if (!membership || !PERMITTED_ROLES.includes(membership.role)) {
+    throw new AppError(
+      403,
+      "You do not have the permission to revoke this api-key for this merchant.",
+    );
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const apiKey = await selectApiKeyForUpdate(merchantId, apiKeyId, client);
+
+    if (!apiKey) {
+      throw new AppError(404, "Api key not found");
+    }
+
+    if (apiKey.status === "REVOKED") {
+      await client.query("COMMIT");
+      return {
+        ...apiKey,
+        alreadyRevoked: true,
+      };
+    }
+
+    const revokedKey = await revokeKey(merchantId, apiKeyId, client);
+
+    if (!revokedKey) {
+      throw new AppError(500, "Api-key could not be revoked");
+    }
+
+    await client.query("COMMIT");
+
+    return {
+      ...revokedKey,
+      alreadyRevoked: false,
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }

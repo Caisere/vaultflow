@@ -141,3 +141,13 @@ export type ApiKeyData = Omit<ApiKeysData, "total"> & {
   created_at: Date;
   updated_at: Date;
 };
+
+export type RevokeApiKeyType = {
+  id: string;
+  status: string;
+  revoked_at: Date;
+};
+
+export type RevokeApiKeyData = RevokeApiKeyType & {
+  alreadyRevoked: boolean;
+};

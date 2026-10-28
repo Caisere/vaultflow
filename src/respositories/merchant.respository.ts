@@ -60,8 +60,10 @@ export async function fetchMyMerchants(userId: string): Promise<Merchants[]> {
 export async function findMerchantByUserIdAndMerchantId(
   userId: string,
   merchantId: string,
+  client?: PoolClient,
 ): Promise<{ role: string; name: string }> {
-  const result = await pool.query(
+  const queryClient = client ? client : pool;
+  const result = await queryClient.query(
     `
       SELECT mm.role, m.name
       FROM merchant_memberships AS mm

@@ -16,7 +16,9 @@ import {
   createApiKey,
   getApiKey,
   getApiKeys,
+  revokeApiKey,
 } from "../services/api.key.services";
+import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
 
 export const apiKeyRouters = Router({ mergeParams: true });
 
@@ -104,6 +106,35 @@ apiKeyRouters.get(
         message: "Api key details successfully retrieved",
         data: {
           apiKeyDetails,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+apiKeyRouters.patch(
+  "/:apiKeyId/revoke",
+  authenticateMiddleware,
+  csrfTokenMiddleware,
+  validateParams(apiKeyParamsSchema),
+  async (req, res, next) => {
+    try {
+      const userId = req.user!.id;
+      const { merchantId, apiKeyId } = req.params as GetApiKeyDetailsParamsType;
+
+      const revokedKey = await revokeApiKey(userId, merchantId, apiKeyId);
+
+      res.status(200).json({
+        success: true,
+        message: revokedKey.alreadyRevoked
+          ? "API key was already revoked"
+          : "Api key successfully revoked",
+        data: {
+          id: revokedKey.id,
+          status: revokedKey.status,
+          revoked_at: revokedKey.revoked_at,
         },
       });
     } catch (error) {

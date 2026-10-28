@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import { pool } from "../lib/db";
 import {
   ApiKeyData,
@@ -5,6 +6,7 @@ import {
   ApiKeysData,
   CreateApiKeyData,
   GetApiKeysQueryType,
+  RevokeApiKeyType,
 } from "../types";
 
 export async function createKey(
@@ -108,6 +110,48 @@ export async function fetchApiKey(
       LEFT JOIN users u ON u.id = ak.created_by_user_id
       WHERE id = $1
         AND merchant_id = $2 
+    `,
+    [apiKeyId, merchantId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function selectApiKeyForUpdate(
+  merchantId: string,
+  apiKeyId: string,
+  client: PoolClient,
+): Promise<RevokeApiKeyType | null> {
+  const result = await client.query(
+    `
+        SELECT id, status, revoked_at
+        FROM api_keys
+        WHERE id = $1
+          AND merchant_id = $2
+        FOR UPDATE
+      `,
+    [apiKeyId, merchantId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function revokeKey(
+  merchantId: string,
+  apiKeyId: string,
+  client: PoolClient,
+): Promise<RevokeApiKeyType> {
+  const result = await client.query(
+    `
+      UPDATE api_keys
+      SET 
+        status = 'REVOKED',
+        revoked_at = NOW(),
+        updated_at = NOW()
+      WHERE id = $1
+        AND merchant_id = $2
+        AND status <> 'REVOKED'
+      RETURNING id, status, revoked_at
     `,
     [apiKeyId, merchantId],
   );
