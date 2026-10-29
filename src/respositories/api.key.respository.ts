@@ -139,6 +139,7 @@ export async function selectApiKeyForUpdate(
 export async function revokeKey(
   merchantId: string,
   apiKeyId: string,
+  userId: string,
   client: PoolClient,
 ): Promise<RevokeApiKeyType> {
   const result = await client.query(
@@ -146,6 +147,7 @@ export async function revokeKey(
       UPDATE api_keys
       SET 
         status = 'REVOKED',
+        revoked_by_user_id = $3
         revoked_at = NOW(),
         updated_at = NOW()
       WHERE id = $1
@@ -153,7 +155,7 @@ export async function revokeKey(
         AND status <> 'REVOKED'
       RETURNING id, status, revoked_at
     `,
-    [apiKeyId, merchantId],
+    [apiKeyId, merchantId, userId],
   );
 
   return result.rows[0] ?? null;

@@ -1,0 +1,1 @@
+ALTER TABLE api_keys ADD COLUMN revoked_by_user_id UUID NULL REFERENCES users(id) ON DELETE SET NULL;
