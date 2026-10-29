@@ -134,6 +134,7 @@ export type ApiKeysData = {
 };
 
 export type ApiKeyData = Omit<ApiKeysData, "total"> & {
+  revoked_by_user_id: string | null;
   revoked_at: Date | null;
   expires_at: Date | null;
   last_used_at: Date | null;

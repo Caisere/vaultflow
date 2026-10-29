@@ -159,7 +159,7 @@ export async function revokeApiKey(
       };
     }
 
-    const revokedKey = await revokeKey(merchantId, apiKeyId, client);
+    const revokedKey = await revokeKey(merchantId, apiKeyId, userId, client);
 
     if (!revokedKey) {
       throw new AppError(500, "Api-key could not be revoked");

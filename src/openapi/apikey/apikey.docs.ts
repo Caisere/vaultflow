@@ -15,11 +15,12 @@ import {
   GetApiKetQuerySchema,
   GetApiKeysSuccessResponse,
   GetApiKeySuccessResponse,
+  RevokeSuccessResponse,
 } from "./apikey.schema";
 
 registry.registerPath({
   method: "post",
-  path: "/api/v1/merchants/{merchantId}/api-key",
+  path: "/api/v1/merchants/{merchantId}/api-keys",
   tags: ["Api-Key"],
   operationId: "createApiKey",
   security: [{ csrf_token: [] }],
@@ -59,7 +60,7 @@ registry.registerPath({
 
 registry.registerPath({
   method: "get",
-  path: "/api/v1/merchants/{merchantId}/api-key",
+  path: "/api/v1/merchants/{merchantId}/api-keys",
   tags: ["Api-Key"],
   operationId: "getApiKeys",
   summary: "Return the api-keys created by merchant",
@@ -90,7 +91,7 @@ registry.registerPath({
 
 registry.registerPath({
   method: "get",
-  path: "/api/v1/merchants/{merchantId}/api-key/{apiKeyId}",
+  path: "/api/v1/merchants/{merchantId}/api-keys/{apiKeyId}",
   tags: ["Api-Key"],
   operationId: "getApiKey",
   summary: "Return the details for the selected api-key",
@@ -118,6 +119,46 @@ registry.registerPath({
     404: {
       description: "Api-Key not found. Might have been deleted",
       content: json(NotFoundErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "patch",
+  path: "/api/v1/merchants/{merchantId}/api-keys/{apiKeyId}/revoke",
+  tags: ["Api-Key"],
+  operationId: "revokeApiKey",
+  summary:
+    "Update the status of an api-key to revoked and recorded who initiated the revocation",
+  request: {
+    params: apiKeyParamsSchema,
+  },
+  responses: {
+    200: {
+      description:
+        "Api key successfully revoked or API key was already revoked",
+      content: json(RevokeSuccessResponse),
+    },
+    400: {
+      description: "Validation failed",
+      content: json(ValidationErrorSchema),
+    },
+    401: {
+      description: "Unauthorized or Invalid csrf token",
+      content: json(AuthenticationErrorSchema),
+    },
+    403: {
+      description:
+        "You do not have the permission to view api-keys of this merchant.",
+      content: json(ForbiddenErrorSchema),
+    },
+    404: {
+      description: "Api-Key not found",
+      content: json(NotFoundErrorSchema),
+    },
+    500: {
+      description: "Api-key could not be revoked",
+      content: json(ServerErrorSchema),
     },
   },
 });

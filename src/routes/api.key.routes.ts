@@ -125,7 +125,7 @@ apiKeyRouters.patch(
       const { merchantId, apiKeyId } = req.params as GetApiKeyDetailsParamsType;
 
       const revokedKey = await revokeApiKey(userId, merchantId, apiKeyId);
-
+      
       res.status(200).json({
         success: true,
         message: revokedKey.alreadyRevoked

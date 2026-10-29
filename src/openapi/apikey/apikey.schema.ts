@@ -4,25 +4,15 @@ import {
 } from "../../validations/api.key.validation";
 import { z } from "../../lib/zod";
 
+// =======================
+// Responses Schema
+// =======================
+
 export const CreateApiKeySchema =
   createApiKeySchema.openapi("createApiKeySchema");
 export const GetApiKetQuerySchema = getApiKeysQuerySchema.openapi(
   "GetApiKetQuerySchema",
 );
-
-export const ApiKeySuccessResponse = z.object({
-  success: z.boolean().openapi({ example: true }),
-  message: z.string().openapi({ example: "API_KEY successfully created" }),
-  data: z.object({
-    id: z.string().openapi({ example: "ht4243-2342-ftgs..." }),
-    name: z.string().openapi({ example: "Payments backend" }),
-    api_key: z
-      .string()
-      .openapi({ example: "sk_test_7fjg5739_hfkkdhf8492...." }),
-    status: z.string().openapi({ example: "ACTIVE" }),
-    environment: z.enum(["TEST", "LIVE"]).openapi({ example: "TEST" }),
-  }),
-});
 
 const ApiKeysResponseSchema = z.object({
   id: z.string().openapi({ example: "ht4243-2342-ftgs..." }),
@@ -62,6 +52,33 @@ const ApiKeyResponseSchema = z.object({
     .openapi({ example: "2026-12-01T23:12:23:00" }),
 });
 
+const RevokeResponseSchema = z.object({
+  id: z.string().openapi({ example: "ht4243-2342-ftgs..." }),
+  status: z.string().openapi({ example: "ACTIVE" }),
+  revoked_at: z.iso
+    .datetime()
+    .nullable()
+    .openapi({ example: "2026-12-01T23:12:23:00" }),
+});
+
+// =======================
+// responses format
+// =======================
+
+export const ApiKeySuccessResponse = z.object({
+  success: z.boolean().openapi({ example: true }),
+  message: z.string().openapi({ example: "API_KEY successfully created" }),
+  data: z.object({
+    id: z.string().openapi({ example: "ht4243-2342-ftgs..." }),
+    name: z.string().openapi({ example: "Payments backend" }),
+    api_key: z
+      .string()
+      .openapi({ example: "sk_test_7fjg5739_hfkkdhf8492...." }),
+    status: z.string().openapi({ example: "ACTIVE" }),
+    environment: z.enum(["TEST", "LIVE"]).openapi({ example: "TEST" }),
+  }),
+});
+
 export const GetApiKeysSuccessResponse = z.object({
   success: z.boolean().openapi({ example: true }),
   message: z.string().openapi({ example: "API_KEY successfully created" }),
@@ -76,4 +93,14 @@ export const GetApiKeySuccessResponse = z.object({
     .string()
     .openapi({ example: "Api key details successfully retrieved" }),
   data: z.object({ apiKeyDetails: ApiKeyResponseSchema }),
+});
+
+export const RevokeSuccessResponse = z.object({
+  success: z.boolean().openapi({ example: true }),
+  message: z.string().openapi({
+    example: "API key was already revoked or Api key successfully revoked",
+  }),
+  data: z.object({
+    RevokeResponseSchema,
+  }),
 });

@@ -105,11 +105,11 @@ export async function fetchApiKey(
 ): Promise<ApiKeyData | null> {
   const result = await pool.query<ApiKeyData>(
     `
-      SELECT ak.id, ak.name, ak.key_prefix, ak.environment, ak.status, u.name AS created_by, ak.revoked_at, ak.expires_at, ak.last_used_at, ak.created_at, ak.updated_at
+      SELECT ak.id, ak.name, ak.key_prefix, ak.environment, ak.status, u.name AS created_by, ak.revoked_by_user_id, ak.revoked_at, ak.expires_at, ak.last_used_at, ak.created_at, ak.updated_at
       FROM api_keys AS ak
-      LEFT JOIN users u ON u.id = ak.created_by_user_id
-      WHERE id = $1
-        AND merchant_id = $2 
+      LEFT JOIN users AS u ON ak.created_by_user_id = u.id
+      WHERE ak.id = $1
+        AND ak.merchant_id = $2 
     `,
     [apiKeyId, merchantId],
   );
@@ -139,6 +139,7 @@ export async function selectApiKeyForUpdate(
 export async function revokeKey(
   merchantId: string,
   apiKeyId: string,
+  userId: string,
   client: PoolClient,
 ): Promise<RevokeApiKeyType> {
   const result = await client.query(
@@ -146,6 +147,7 @@ export async function revokeKey(
       UPDATE api_keys
       SET 
         status = 'REVOKED',
+        revoked_by_user_id = $3,
         revoked_at = NOW(),
         updated_at = NOW()
       WHERE id = $1
@@ -153,7 +155,7 @@ export async function revokeKey(
         AND status <> 'REVOKED'
       RETURNING id, status, revoked_at
     `,
-    [apiKeyId, merchantId],
+    [apiKeyId, merchantId, userId],
   );
 
   return result.rows[0] ?? null;
