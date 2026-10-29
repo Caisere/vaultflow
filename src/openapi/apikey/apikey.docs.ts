@@ -20,7 +20,7 @@ import {
 
 registry.registerPath({
   method: "post",
-  path: "/api/v1/merchants/{merchantId}/api-key",
+  path: "/api/v1/merchants/{merchantId}/api-keys",
   tags: ["Api-Key"],
   operationId: "createApiKey",
   security: [{ csrf_token: [] }],
@@ -60,7 +60,7 @@ registry.registerPath({
 
 registry.registerPath({
   method: "get",
-  path: "/api/v1/merchants/{merchantId}/api-key",
+  path: "/api/v1/merchants/{merchantId}/api-keys",
   tags: ["Api-Key"],
   operationId: "getApiKeys",
   summary: "Return the api-keys created by merchant",
@@ -91,7 +91,7 @@ registry.registerPath({
 
 registry.registerPath({
   method: "get",
-  path: "/api/v1/merchants/{merchantId}/api-key/{apiKeyId}",
+  path: "/api/v1/merchants/{merchantId}/api-keys/{apiKeyId}",
   tags: ["Api-Key"],
   operationId: "getApiKey",
   summary: "Return the details for the selected api-key",
