@@ -90,8 +90,7 @@ export function generateInvitationToken() {
   const token = randomBytes(32).toString("base64url");
 
   const tokenHash = hashToken(token);
-
-  // console.log({ token, tokenHash });
+  
   return { token, tokenHash };
 }
 
