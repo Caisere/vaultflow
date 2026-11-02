@@ -126,7 +126,7 @@ export async function selectApiKeyForUpdate(
 ): Promise<RevokeApiKeyType | null> {
   const result = await client.query(
     `
-        SELECT id, name, status, revoked_at, expires_at, environment
+        SELECT id, name, status, revoked_at, expires_at, environment, created_at
         FROM api_keys
         WHERE id = $1
           AND merchant_id = $2

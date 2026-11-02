@@ -237,6 +237,14 @@ export async function rotateApiKey(
       );
     }
 
+    const newExpiresAt = retrievedApiKey.expires_at
+      ? new Date(
+          Date.now() +
+            (retrievedApiKey.expires_at.getTime() -
+              retrievedApiKey.created_at.getTime()),
+        )
+      : null;
+
     const keyDetails = await createKey(
       merchantId,
       retrievedApiKey.name,
@@ -245,7 +253,7 @@ export async function rotateApiKey(
       hashSecretToken,
       retrievedApiKey.environment,
       userId,
-      retrievedApiKey.expires_at,
+      newExpiresAt,
       client,
     );
 

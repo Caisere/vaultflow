@@ -152,6 +152,7 @@ export type RevokeApiKeyType = {
   revoked_at: Date;
   environment: ApiKeyEnvironment;
   expires_at: Date;
+  created_at: Date;
 };
 
 export type RevokeApiKeyData = RevokeApiKeyType & {
