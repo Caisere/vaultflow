@@ -168,6 +168,7 @@ export async function setGracePeriodForRotatedKey(
   merchantId: string,
   apiKeyId: string,
   userId: string,
+  graceHours: number,
   client: PoolClient,
 ): Promise<RotateApiKey> {
   const result = await client.query<RotateApiKey>(
@@ -177,14 +178,17 @@ export async function setGracePeriodForRotatedKey(
         status = 'ROTATED',
         rotated_by_user_id = $3,
         rotated_at = NOW(),
-        expires_at = NOW() + INTERVAL '24 hours',
-        updated_at = NOW()
+        updated_at = NOW(),
+        expires_at = LEAST(
+          COALESCE(expires_at, 'infinity'),
+          NOW() + make_interval(hours => $4)
+        )
       WHERE id = $1
         AND merchant_id = $2
         AND status = 'ACTIVE'
       RETURNING id, status, rotated_at
     `,
-    [apiKeyId, merchantId, userId],
+    [apiKeyId, merchantId, userId, graceHours],
   );
 
   return result.rows[0] ?? null;

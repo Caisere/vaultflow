@@ -1,3 +1,4 @@
+import { env } from "../config/env";
 import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
 import { generateApiKey } from "../lib/helper";
@@ -23,6 +24,8 @@ const PERMITTED_ROLES = ["OWNER", "ADMIN", "DEVELOPER"];
 type CreateApiKeyResponse = CreateApiKeyData & {
   api_key: string;
 };
+
+const graceHours = env.api_key_rotation_grace_period;
 
 export async function createApiKey(
   name: string,
@@ -212,7 +215,7 @@ export async function rotateApiKey(
       throw new AppError(404, "Api-keys not found for rotation");
     }
 
-    if (retrievedApiKey.status !== "ACTIVE" || retrievedApiKey.revoked_at) {
+    if (retrievedApiKey.status !== "ACTIVE") {
       throw new AppError(409, "Only active API keys can be rotated");
     }
 
@@ -223,6 +226,7 @@ export async function rotateApiKey(
       merchantId,
       apiKeyId,
       userId,
+      graceHours,
       client,
     );
 
