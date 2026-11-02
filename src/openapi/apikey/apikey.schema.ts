@@ -21,6 +21,7 @@ const ApiKeysResponseSchema = z.object({
   status: z.string().openapi({ example: "ACTIVE" }),
   environment: z.enum(["TEST", "LIVE"]).openapi({ example: "TEST" }),
   total: z.number().openapi({ example: 10 }),
+  hours_left: z.number().openapi({ example: 24 }),
 });
 
 const ApiKeyResponseSchema = z.object({
@@ -30,6 +31,7 @@ const ApiKeyResponseSchema = z.object({
   status: z.string().openapi({ example: "ACTIVE" }),
   created_by: z.string().openapi({ example: "Omoshola E" }),
   environment: z.enum(["TEST", "LIVE"]).openapi({ example: "TEST" }),
+  hours_left: z.number().openapi({ example: 24 }),
   expires_at: z.iso
     .datetime()
     .nullable()

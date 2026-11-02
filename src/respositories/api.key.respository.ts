@@ -7,6 +7,7 @@ import {
   CreateApiKeyData,
   GetApiKeysQueryType,
   RevokeApiKeyType,
+  RotateApiKey,
 } from "../types";
 
 export async function createKey(
@@ -88,7 +89,11 @@ export async function fetchApiKeys(
         ak.key_prefix, 
         ak.environment, 
         ak.status, 
-        (COUNT(*) OVER())::INT AS total 
+        (COUNT(*) OVER())::INT AS total, 
+        CASE 
+          WHEN ak.expires_at IS NULL THEN null
+          ELSE CEIL(EXTRACT(EPOCH FROM (ak.expires_at - NOW())) / 3600)::INT
+        END AS hours_left
       FROM api_keys AS ak
       ${whereClause}
       ORDER BY ak.created_at DESC
@@ -107,7 +112,11 @@ export async function fetchApiKey(
 ): Promise<ApiKeyData | null> {
   const result = await pool.query<ApiKeyData>(
     `
-      SELECT ak.id, ak.name, ak.key_prefix, ak.environment, ak.status, u.name AS created_by, ak.revoked_by_user_id, ak.revoked_at, ak.expires_at, ak.last_used_at, ak.created_at, ak.updated_at
+      SELECT ak.id, ak.name, ak.key_prefix, ak.environment, ak.status, u.name AS created_by, ak.revoked_by_user_id, ak.rotated_by_user_id, ak.rotated_at, ak.revoked_at, ak.expires_at, ak.last_used_at, ak.created_at, ak.updated_at, 
+      CASE 
+        WHEN ak.expires_at IS NULL THEN null
+        ELSE CEIL(EXTRACT(EPOCH FROM (ak.expires_at - NOW())) / 3600)::INT
+      END AS hours_left
       FROM api_keys AS ak
       LEFT JOIN users AS u ON ak.created_by_user_id = u.id
       WHERE ak.id = $1
@@ -126,7 +135,7 @@ export async function selectApiKeyForUpdate(
 ): Promise<RevokeApiKeyType | null> {
   const result = await client.query(
     `
-        SELECT id, name, status, revoked_at, expires_at, environment
+        SELECT id, name, status, revoked_at, expires_at, environment, created_at
         FROM api_keys
         WHERE id = $1
           AND merchant_id = $2
@@ -158,6 +167,36 @@ export async function revokeKey(
       RETURNING id, status, revoked_at
     `,
     [apiKeyId, merchantId, userId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function setGracePeriodForRotatedKey(
+  merchantId: string,
+  apiKeyId: string,
+  userId: string,
+  graceHours: number,
+  client: PoolClient,
+): Promise<RotateApiKey | null> {
+  const result = await client.query<RotateApiKey>(
+    `
+      UPDATE api_keys
+      SET 
+        status = 'ROTATED',
+        rotated_by_user_id = $3,
+        rotated_at = NOW(),
+        updated_at = NOW(),
+        expires_at = LEAST(
+          COALESCE(expires_at, 'infinity'),
+          NOW() + make_interval(hours => $4)
+        )
+      WHERE id = $1
+        AND merchant_id = $2
+        AND status = 'ACTIVE'
+      RETURNING id, status, rotated_at
+    `,
+    [apiKeyId, merchantId, userId, graceHours],
   );
 
   return result.rows[0] ?? null;

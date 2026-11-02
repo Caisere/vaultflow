@@ -51,6 +51,7 @@ apiKeyRouters.post(
         merchantId,
       );
 
+      res.setHeader("Cache-Control", "no-store");
       res.status(201).json({
         success: true,
         message: "API_KEY successfully created",
@@ -175,9 +176,11 @@ apiKeyRouters.post(
 
       const rotatedApiKey = await rotateApiKey(userId, merchantId, apiKeyId);
 
+      res.setHeader("Cache-Control", "no-store");
       res.status(201).json({
         success: true,
-        message: "API_KEY successfully created",
+        message:
+          "API key rotated. Store the new key now; it won't be shown again.",
         data: {
           rotatedApiKey,
         },

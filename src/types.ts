@@ -101,7 +101,12 @@ export type MerchantMemberShip = {
 };
 
 export const apiKeyEnvironments = ["TEST", "LIVE"] as const;
-export const apiKeyStatus = ["ACTIVE", "INACTIVE", "REVOKED"] as const;
+export const apiKeyStatus = [
+  "ACTIVE",
+  "INACTIVE",
+  "REVOKED",
+  "ROTATED",
+] as const;
 
 export type ApiKeyEnvironment = (typeof apiKeyEnvironments)[number];
 export type ApiKeyStatus = (typeof apiKeyStatus)[number];
@@ -127,6 +132,7 @@ export type ApiKeysData = {
   key_prefix: string;
   environment: ApiKeyEnvironment;
   status: string;
+  hours_left: number;
   // created_by: string;
   // revoked_at: Date | null;
   // expires_at: Date | null;
@@ -143,6 +149,7 @@ export type ApiKeyData = Omit<ApiKeysData, "total"> & {
   created_by: string | null;
   created_at: Date;
   updated_at: Date;
+  hours_left: number;
 };
 
 export type RevokeApiKeyType = {
@@ -152,8 +159,16 @@ export type RevokeApiKeyType = {
   revoked_at: Date;
   environment: ApiKeyEnvironment;
   expires_at: Date;
+  created_at: Date;
 };
 
 export type RevokeApiKeyData = RevokeApiKeyType & {
   alreadyRevoked: boolean;
+};
+
+export type RotateApiKey = Omit<
+  RevokeApiKeyType,
+  "name" | "revoked_at" | "environment" | "created_at"
+> & {
+  rotated_at: Date;
 };

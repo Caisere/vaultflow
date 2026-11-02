@@ -45,4 +45,7 @@ export const env = {
     checkRequiredEnvVariable("ABSOLUTE_SESSION_LIFETIME_MS"),
   ),
   api_url: checkRequiredEnvVariable("API_URL"),
+  api_key_rotation_grace_period: Number(
+    checkRequiredEnvVariable("API_KEY_ROTATION_GRACE_PERIOD_HOURS"),
+  ),
 } as const;

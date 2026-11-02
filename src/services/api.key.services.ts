@@ -1,3 +1,4 @@
+import { env } from "../config/env";
 import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
 import { generateApiKey } from "../lib/helper";
@@ -7,6 +8,7 @@ import {
   fetchApiKeys,
   revokeKey,
   selectApiKeyForUpdate,
+  setGracePeriodForRotatedKey,
 } from "../respositories/api.key.respository";
 import { findMerchantByUserIdAndMerchantId } from "../respositories/merchant.respository";
 import {
@@ -22,6 +24,8 @@ const PERMITTED_ROLES = ["OWNER", "ADMIN", "DEVELOPER"];
 type CreateApiKeyResponse = CreateApiKeyData & {
   api_key: string;
 };
+
+const graceHours = env.api_key_rotation_grace_period;
 
 export async function createApiKey(
   name: string,
@@ -211,31 +215,35 @@ export async function rotateApiKey(
       throw new AppError(404, "Api-keys not found for rotation");
     }
 
-    if (retrievedApiKey.revoked_at) {
-      throw new AppError(
-        400,
-        "Api-key already revoked. A revoke api-key cannot be rotated",
-      );
-    }
-
-    if (retrievedApiKey.status === "INACTIVE") {
-      throw new AppError(
-        400,
-        "Api_key in-active. An in-active key cannot be rotated",
-      );
+    if (retrievedApiKey.status !== "ACTIVE") {
+      throw new AppError(409, "Only active API keys can be rotated");
     }
 
     const { keyIdentifier, keyPrefix, fullApiKey, hashSecretToken } =
       generateApiKey(retrievedApiKey.environment);
 
-    const revokedKey = await revokeKey(merchantId, apiKeyId, userId, client);
+    const rotatedKey = await setGracePeriodForRotatedKey(
+      merchantId,
+      apiKeyId,
+      userId,
+      graceHours,
+      client,
+    );
 
-    if (!revokedKey) {
+    if (!rotatedKey) {
       throw new AppError(
         500,
         "Api-key could not be rotated. Please try again later.",
       );
     }
+
+    const newExpiresAt = retrievedApiKey.expires_at
+      ? new Date(
+          Date.now() +
+            (retrievedApiKey.expires_at.getTime() -
+              retrievedApiKey.created_at.getTime()),
+        )
+      : null;
 
     const keyDetails = await createKey(
       merchantId,
@@ -245,7 +253,7 @@ export async function rotateApiKey(
       hashSecretToken,
       retrievedApiKey.environment,
       userId,
-      retrievedApiKey.expires_at,
+      newExpiresAt,
       client,
     );
 
