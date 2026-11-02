@@ -146,13 +146,17 @@ export async function updateMetadata(
   const values: unknown[] = [];
 
   if (name !== undefined) {
-    update.push(`name = ${name}`);
     values.push(name);
+    update.push(`name = $${values.length}`);
   }
 
   if (expiresAt !== undefined) {
-    update.push(`expires_at = ${expiresAt}`);
     values.push(expiresAt);
+    update.push(`expires_at = $${values.length}`);
+  }
+
+  if (update.length === 0) {
+    return null;
   }
 
   values.push(apiKeyId);

@@ -159,7 +159,7 @@ apiKeyRouters.patch(
 
       res.status(201).json({
         success: true,
-        message: "Api key details successfully updated",
+        message: "Api key details (Metadata) successfully updated",
         data: {
           updatedApiKey,
         },
