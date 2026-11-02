@@ -172,3 +172,10 @@ export type RotateApiKey = Omit<
 > & {
   rotated_at: Date;
 };
+
+export type UpdateMetadataType = Omit<
+  RevokeApiKeyType,
+  "revoked_at" | "environment" | "created_at"
+> & {
+  updated_at: Date;
+};

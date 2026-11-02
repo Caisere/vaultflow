@@ -8,6 +8,7 @@ import {
   GetApiKeysQueryType,
   RevokeApiKeyType,
   RotateApiKey,
+  UpdateMetadataType,
 } from "../types";
 
 export async function createKey(
@@ -124,6 +125,52 @@ export async function fetchApiKey(
     `,
     [apiKeyId, merchantId],
   );
+
+  return result.rows[0] ?? null;
+}
+
+// interface UpdateApiKeyInput {
+//   name?: string;
+//   expires_at?: string | null;
+// }
+
+export async function updateMetadata(
+  merchantId: string,
+  apiKeyId: string,
+  name: string | undefined,
+  expiresAt: string | undefined | null,
+  // userId: string,
+  client: PoolClient,
+): Promise<UpdateMetadataType | null> {
+  const update: string[] = [];
+  const values: unknown[] = [];
+
+  if (name !== undefined) {
+    update.push(`name = ${name}`);
+    values.push(name);
+  }
+
+  if (expiresAt !== undefined) {
+    update.push(`expires_at = ${expiresAt}`);
+    values.push(expiresAt);
+  }
+
+  values.push(apiKeyId);
+  const apiKeyIdx = `$${values.length}`;
+
+  values.push(merchantId);
+  const merchantIdIdx = `$${values.length}`;
+
+  const queryString = `
+    UPDATE api_keys
+    SET ${update.join(", ")}, updated_at = NOW()
+    WHERE id = ${apiKeyIdx} 
+      AND merchant_id = ${merchantIdIdx}
+      AND status = 'ACTIVE'
+    RETURNING id, name, expires_at, status, updated_at
+  `;
+
+  const result = await client.query<UpdateMetadataType>(queryString, values);
 
   return result.rows[0] ?? null;
 }
