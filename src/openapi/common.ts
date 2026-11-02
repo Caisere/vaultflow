@@ -51,6 +51,13 @@ export const ForbiddenErrorSchema = z
   })
   .openapi("ForbiddenErrorSchema");
 
+export const ConflictErrorSchema = z
+  .object({
+    code: z.enum(["CONFLICT", "DUPLICATE_DATA", "UNIQUE_CONSTRAINTS"]),
+    message: z.string(),
+  })
+  .openapi("ConflictErrorSchema");
+
 export const RateLimitErrorSchema = z
   .object({
     code: z.enum(["TOO_MANY-ATTEMPTS"]),
