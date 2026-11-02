@@ -112,10 +112,10 @@ export async function fetchApiKey(
 ): Promise<ApiKeyData | null> {
   const result = await pool.query<ApiKeyData>(
     `
-      SELECT ak.id, ak.name, ak.key_prefix, ak.environment, ak.status, u.name AS created_by, ak.revoked_by_user_id, ak.revoked_at, ak.expires_at, ak.last_used_at, ak.created_at, ak.updated_at, 
+      SELECT ak.id, ak.name, ak.key_prefix, ak.environment, ak.status, u.name AS created_by, ak.revoked_by_user_id, ak.rotated_by_user_id, ak.rotated_at, ak.revoked_at, ak.expires_at, ak.last_used_at, ak.created_at, ak.updated_at, 
       CASE 
-          WHEN ak.expires_at IS NULL THEN null
-          ELSE CEIL(EXTRACT(EPOCH FROM (ak.expires_at < NOW())) / 3600)::INT
+        WHEN ak.expires_at IS NULL THEN null
+        ELSE CEIL(EXTRACT(EPOCH FROM (ak.expires_at - NOW())) / 3600)::INT
       END AS hours_left
       FROM api_keys AS ak
       LEFT JOIN users AS u ON ak.created_by_user_id = u.id
@@ -178,7 +178,7 @@ export async function setGracePeriodForRotatedKey(
   userId: string,
   graceHours: number,
   client: PoolClient,
-): Promise<RotateApiKey> {
+): Promise<RotateApiKey | null> {
   const result = await client.query<RotateApiKey>(
     `
       UPDATE api_keys
