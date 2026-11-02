@@ -7,6 +7,7 @@ import {
   fetchApiKeys,
   revokeKey,
   selectApiKeyForUpdate,
+  setGracePeriodForRotatedKey,
 } from "../respositories/api.key.respository";
 import { findMerchantByUserIdAndMerchantId } from "../respositories/merchant.respository";
 import {
@@ -211,26 +212,21 @@ export async function rotateApiKey(
       throw new AppError(404, "Api-keys not found for rotation");
     }
 
-    if (retrievedApiKey.revoked_at) {
-      throw new AppError(
-        400,
-        "Api-key already revoked. A revoke api-key cannot be rotated",
-      );
-    }
-
-    if (retrievedApiKey.status === "INACTIVE") {
-      throw new AppError(
-        400,
-        "Api_key in-active. An in-active key cannot be rotated",
-      );
+    if (retrievedApiKey.status !== "ACTIVE" || retrievedApiKey.revoked_at) {
+      throw new AppError(409, "Only active API keys can be rotated");
     }
 
     const { keyIdentifier, keyPrefix, fullApiKey, hashSecretToken } =
       generateApiKey(retrievedApiKey.environment);
 
-    const revokedKey = await revokeKey(merchantId, apiKeyId, userId, client);
+    const rotatedKey = await setGracePeriodForRotatedKey(
+      merchantId,
+      apiKeyId,
+      userId,
+      client,
+    );
 
-    if (!revokedKey) {
+    if (!rotatedKey) {
       throw new AppError(
         500,
         "Api-key could not be rotated. Please try again later.",

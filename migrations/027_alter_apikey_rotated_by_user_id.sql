@@ -1,0 +1,3 @@
+ALTER TABLE api_keys
+ADD COLUMN rotated_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL;
+ADD COLUMN rotated_at TIMESTAMP WITH TIME ZONE;

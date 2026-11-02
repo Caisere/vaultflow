@@ -7,6 +7,7 @@ import {
   CreateApiKeyData,
   GetApiKeysQueryType,
   RevokeApiKeyType,
+  RotateApiKey,
 } from "../types";
 
 export async function createKey(
@@ -156,6 +157,32 @@ export async function revokeKey(
         AND merchant_id = $2
         AND status <> 'REVOKED'
       RETURNING id, status, revoked_at
+    `,
+    [apiKeyId, merchantId, userId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function setGracePeriodForRotatedKey(
+  merchantId: string,
+  apiKeyId: string,
+  userId: string,
+  client: PoolClient,
+): Promise<RotateApiKey> {
+  const result = await client.query<RotateApiKey>(
+    `
+      UPDATE api_keys
+      SET 
+        status = 'ROTATED',
+        rotated_by_user_id = $3,
+        rotated_at = NOW(),
+        expires_at = NOW() + INTERVAL '24 hours',
+        updated_at = NOW()
+      WHERE id = $1
+        AND merchant_id = $2
+        AND status = 'ACTIVE'
+      RETURNING id, status, rotated_at
     `,
     [apiKeyId, merchantId, userId],
   );
