@@ -17,6 +17,7 @@ import {
   GetApiKeysSuccessResponse,
   GetApiKeySuccessResponse,
   RevokeSuccessResponse,
+  UpdateApiKeyMetadataSchema,
 } from "./apikey.schema";
 
 registry.registerPath({
@@ -128,6 +129,7 @@ registry.registerPath({
   method: "patch",
   path: "/api/v1/merchants/{merchantId}/api-keys/{apiKeyId}/revoke",
   tags: ["Api-Key"],
+  security: [{ csrf_token: [] }],
   operationId: "revokeApiKey",
   summary:
     "Update the status of an api-key to revoked and recorded who initiated the revocation",
@@ -191,11 +193,11 @@ registry.registerPath({
     },
     403: {
       description:
-        "You do not have the permission to rotate this api-key for this merchant.",
+        "You do not have the permission to rotate this api_key for this merchant.",
       content: json(ForbiddenErrorSchema),
     },
     404: {
-      description: "Api-keys not found for rotation",
+      description: "Api_keys not found for rotation",
       content: json(NotFoundErrorSchema),
     },
     409: {
@@ -204,6 +206,53 @@ registry.registerPath({
     },
     500: {
       description: "Failed to create API_KEY. Please, try again later",
+      content: json(ServerErrorSchema),
+    },
+  },
+});
+
+registry.registerPath({
+  method: "patch",
+  path: "/api/v1/merchants/{merchantId}/api-keys/{apiKeyId}",
+  tags: ["Api-Key"],
+  security: [{ csrf_token: [] }],
+  operationId: "updateApiKeyMetadata",
+  summary: "Update the metadata of an api-key",
+  request: {
+    params: apiKeyParamsSchema,
+    body: {
+      required: true,
+      content: json(UpdateApiKeyMetadataSchema),
+    },
+  },
+  responses: {
+    200: {
+      description: "Api_key details (Metadata) successfully updated",
+      content: json(ApiKeySuccessResponse),
+    },
+    400: {
+      description: "Validation failed",
+      content: json(ValidationErrorSchema),
+    },
+    401: {
+      description: "Unauthorized or Invalid csrf token",
+      content: json(AuthenticationErrorSchema),
+    },
+    403: {
+      description:
+        "You do not have the permission to update the metadata of this api_key for this merchant.",
+      content: json(ForbiddenErrorSchema),
+    },
+    404: {
+      description: "Api_Key not found",
+      content: json(NotFoundErrorSchema),
+    },
+    409: {
+      description: "Only active API keys can be updated",
+      content: json(ConflictErrorSchema),
+    },
+    500: {
+      description: "Failed to update Api_key metadata",
       content: json(ServerErrorSchema),
     },
   },

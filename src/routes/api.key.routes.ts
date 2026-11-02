@@ -11,6 +11,8 @@ import {
   createApiKeySchema,
   getApiKeysQuerySchema,
   GetApiKeyDetailsParamsType,
+  updateApiKeyMetadataSchema,
+  UpdateApiKeyMetadataType,
 } from "../validations/api.key.validation";
 import {
   createApiKey,
@@ -18,6 +20,7 @@ import {
   getApiKeys,
   revokeApiKey,
   rotateApiKey,
+  updateApiKeyMetadata,
 } from "../services/api.key.services";
 import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
 
@@ -120,6 +123,45 @@ apiKeyRouters.get(
         message: "Api key details successfully retrieved",
         data: {
           apiKeyDetails,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+apiKeyRouters.patch(
+  "/:apiKeyId",
+  authenticateMiddleware,
+  csrfTokenMiddleware,
+  validateParams(apiKeyParamsSchema),
+  async (req, res, next) => {
+    try {
+      const userId = req.user!.id;
+      const { merchantId, apiKeyId } = req.params as GetApiKeyDetailsParamsType;
+
+      const parsedBody = updateApiKeyMetadataSchema.safeParse(req.body);
+
+      if (!parsedBody.success) {
+        validationErrorsFormat(parsedBody.error);
+      }
+
+      const { name, expiresAt } = parsedBody.data as UpdateApiKeyMetadataType;
+
+      const updatedApiKey = await updateApiKeyMetadata(
+        userId,
+        merchantId,
+        apiKeyId,
+        name,
+        expiresAt,
+      );
+
+      res.status(201).json({
+        success: true,
+        message: "Api key details (Metadata) successfully updated",
+        data: {
+          updatedApiKey,
         },
       });
     } catch (error) {

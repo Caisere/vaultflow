@@ -9,6 +9,7 @@ import {
   revokeKey,
   selectApiKeyForUpdate,
   setGracePeriodForRotatedKey,
+  updateMetadata,
 } from "../respositories/api.key.respository";
 import { findMerchantByUserIdAndMerchantId } from "../respositories/merchant.respository";
 import {
@@ -17,6 +18,7 @@ import {
   CreateApiKeyData,
   GetApiKeysQueryType,
   RevokeApiKeyData,
+  UpdateMetadataType,
 } from "../types";
 
 const PERMITTED_ROLES = ["OWNER", "ADMIN", "DEVELOPER"];
@@ -125,6 +127,64 @@ export async function getApiKey(
   }
 
   return apiKeyDetails;
+}
+
+export async function updateApiKeyMetadata(
+  userId: string,
+  merchantId: string,
+  apiKeyId: string,
+  name: string | undefined,
+  expiresAt: string | undefined | null,
+): Promise<UpdateMetadataType> {
+  const membership = await findMerchantByUserIdAndMerchantId(
+    userId,
+    merchantId,
+  );
+
+  if (!membership || !PERMITTED_ROLES.includes(membership.role)) {
+    throw new AppError(
+      403,
+      "You do not have the permission to update the metadata of this api-key for this merchant.",
+    );
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const apiKey = await selectApiKeyForUpdate(merchantId, apiKeyId, client);
+
+    if (!apiKey) {
+      throw new AppError(404, "Api key not found");
+    }
+
+    if (apiKey.status !== "ACTIVE") {
+      throw new AppError(409, "Only active API keys can be updated");
+    }
+
+    const updatedMetadata = await updateMetadata(
+      merchantId,
+      apiKeyId,
+      name,
+      expiresAt,
+      // userId,
+      client,
+    );
+
+    if (!updatedMetadata) {
+      throw new AppError(500, "Failed to update Api_key metadata");
+    }
+
+    await client.query("COMMIT");
+
+    return updatedMetadata;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function revokeApiKey(

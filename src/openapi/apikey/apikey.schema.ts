@@ -1,6 +1,7 @@
 import {
   createApiKeySchema,
   getApiKeysQuerySchema,
+  updateApiKeyMetadataSchema,
 } from "../../validations/api.key.validation";
 import { z } from "../../lib/zod";
 
@@ -12,6 +13,10 @@ export const CreateApiKeySchema =
   createApiKeySchema.openapi("createApiKeySchema");
 export const GetApiKetQuerySchema = getApiKeysQuerySchema.openapi(
   "GetApiKetQuerySchema",
+);
+
+export const UpdateApiKeyMetadataSchema = updateApiKeyMetadataSchema.openapi(
+  "UpdateApiKeyMetadataSchema",
 );
 
 const ApiKeysResponseSchema = z.object({
