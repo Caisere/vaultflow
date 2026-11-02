@@ -17,11 +17,15 @@ import {
   getApiKey,
   getApiKeys,
   revokeApiKey,
+  rotateApiKey,
 } from "../services/api.key.services";
 import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
 
 export const apiKeyRouters = Router({ mergeParams: true });
 
+// ==================
+// create api key
+// ==================
 apiKeyRouters.post(
   "/",
   validateParams(merchantParamsSchema),
@@ -36,6 +40,7 @@ apiKeyRouters.post(
       if (!parsedBody.success) {
         validationErrorsFormat(parsedBody.error);
       }
+
       const { name, environment, expiresAt } = parsedBody.data!;
 
       const apiKeyDetails = await createApiKey(
@@ -58,6 +63,10 @@ apiKeyRouters.post(
     }
   },
 );
+
+// ===============
+// get api-keys
+// ===============
 
 apiKeyRouters.get(
   "/",
@@ -91,6 +100,10 @@ apiKeyRouters.get(
   },
 );
 
+// =============
+// get api key
+// =============
+
 apiKeyRouters.get(
   "/:apiKeyId",
   validateParams(apiKeyParamsSchema),
@@ -114,6 +127,9 @@ apiKeyRouters.get(
   },
 );
 
+// ===============
+// revoke api-key
+// ===============
 apiKeyRouters.patch(
   "/:apiKeyId/revoke",
   authenticateMiddleware,
@@ -125,7 +141,7 @@ apiKeyRouters.patch(
       const { merchantId, apiKeyId } = req.params as GetApiKeyDetailsParamsType;
 
       const revokedKey = await revokeApiKey(userId, merchantId, apiKeyId);
-      
+
       res.status(200).json({
         success: true,
         message: revokedKey.alreadyRevoked
@@ -135,6 +151,35 @@ apiKeyRouters.patch(
           id: revokedKey.id,
           status: revokedKey.status,
           revoked_at: revokedKey.revoked_at,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+// ===============
+// rotate api-key
+// ===============
+
+apiKeyRouters.post(
+  "/:apiKeyId/rotate",
+  authenticateMiddleware,
+  csrfTokenMiddleware,
+  validateParams(apiKeyParamsSchema),
+  async (req, res, next) => {
+    try {
+      const userId = req.user!.id;
+      const { merchantId, apiKeyId } = req.params as GetApiKeyDetailsParamsType;
+
+      const rotatedApiKey = await rotateApiKey(userId, merchantId, apiKeyId);
+
+      res.status(201).json({
+        success: true,
+        message: "API_KEY successfully created",
+        data: {
+          rotatedApiKey,
         },
       });
     } catch (error) {
