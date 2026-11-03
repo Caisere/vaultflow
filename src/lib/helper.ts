@@ -9,6 +9,7 @@ import crypto, {
 import { env } from "../config/env";
 import { AppError } from "./appError";
 import { ApiKeyEnvironment } from "../types";
+import { logger } from "./logger";
 
 export function generateOtp(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
@@ -78,8 +79,8 @@ export function isDuplicateMembershipError(error: unknown): boolean {
   );
 }
 
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
+export function hashSecret(secret: string): string {
+  return createHash("sha256").update(secret).digest("hex");
 }
 
 export function normalizedEmail(email: string): string {
@@ -89,8 +90,8 @@ export function normalizedEmail(email: string): string {
 export function generateInvitationToken() {
   const token = randomBytes(32).toString("base64url");
 
-  const tokenHash = hashToken(token);
-  
+  const tokenHash = hashSecret(token);
+
   return { token, tokenHash };
 }
 
@@ -114,9 +115,7 @@ export function generateApiKey(environment: ApiKeyEnvironment) {
 
   const fullApiKey = `${envPrefix}_${keyIdentifier}_${secretToken}`;
 
-  const hashSecretToken = createHash("sha256")
-    .update(secretToken)
-    .digest("hex");
+  const hashSecretToken = hashSecret(secretToken);
 
   return {
     keyIdentifier,
@@ -124,4 +123,18 @@ export function generateApiKey(environment: ApiKeyEnvironment) {
     fullApiKey,
     hashSecretToken,
   };
+}
+
+export function confirmIsValidApiKey(
+  secret: string,
+  storedHashSecret: string,
+): boolean {
+  const providedTokenHash = createHash("sha256").update(secret).digest();
+  const storedSecret = Buffer.from(storedHashSecret, "hex");
+
+  const isValid =
+    providedTokenHash.length === storedSecret.length &&
+    timingSafeEqual(providedTokenHash, storedSecret);
+
+  return isValid;
 }

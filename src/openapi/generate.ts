@@ -4,6 +4,7 @@ import "./auth/auth.docs";
 import "./health/health.docs";
 import "./merchant/merchant.docs";
 import "./apikey/apikey.docs";
+import "./transaction/transaction.docs";
 import { env } from "../config/env";
 
 export function buildOpenApiDoc() {
