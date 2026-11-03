@@ -186,3 +186,19 @@ export type UpdateMetadataType = Omit<
 > & {
   updated_at: Date;
 };
+
+export interface AuthenticatedMerchant {
+  merchantId: string;
+  apiKeyId: string;
+  environment: "TEST" | "LIVE";
+}
+
+export type AuthenticateApiKeyDBData = Omit<
+  RevokeApiKeyType,
+  "name" | "created_at" | "id"
+> & {
+  api_key_id: string;
+  merchant_id: string;
+  secret_hash: string;
+  merchant_status: "ACTIVE" | "INACTIVE" | "SUSPENDED";
+};

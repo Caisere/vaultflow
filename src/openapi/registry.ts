@@ -19,3 +19,9 @@ registry.registerComponent("securitySchemes", "csrfCookie", {
   in: "cookie",
   name: "csrf_token",
 });
+
+registry.registerComponent("securitySchemes", "BearerAuth", {
+  type: "http",
+  scheme: "bearer",
+  bearerFormat: "jwt",
+});
