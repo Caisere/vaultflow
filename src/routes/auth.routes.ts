@@ -13,6 +13,14 @@ import { refreshTokenMiddleware } from "../middlewares/refresh.token.middleware"
 import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
 import { authenticateMiddleware } from "../middlewares/authenticate.middleware";
 import { REFRESH_COOKIE } from "../constants/cookies";
+import {
+  LoginPayloadType,
+  loginSchema,
+  RegisterPayloadType,
+  registerSchema,
+} from "../validations/auth.validation";
+import { validationErrorsFormat } from "../validations/merchant.validation";
+import { RefreshPaylaod } from "../types";
 
 export const authRouters = Router();
 
@@ -23,9 +31,20 @@ authRouters.post(
   "/register",
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { name, email, password } = req.body;
+      const parsedPayload = registerSchema.safeParse(req.body);
 
-      const data = await registerUser(name, email, password);
+      // sanitize user inputs
+      if (!parsedPayload.success) {
+        validationErrorsFormat(parsedPayload.error);
+      }
+
+      const { name, email, password } =
+        parsedPayload.data as RegisterPayloadType;
+
+      // normalized email again uppercase values
+      const normalizedEmail = email.toLowerCase();
+
+      const data = await registerUser(name, normalizedEmail, password);
 
       res.status(201).json({
         success: true,
@@ -88,10 +107,18 @@ authRouters.post(
 // =================
 authRouters.post("/login", async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const parsedPayload = loginSchema.safeParse(req.body);
+
+    if (!parsedPayload.success) {
+      validationErrorsFormat(parsedPayload.error);
+    }
+
+    const { email, password } = parsedPayload.data as LoginPayloadType;
+
+    const normalizedEmail = email.toLowerCase().trim();
 
     const { accessToken, refreshToken, csrfToken } = await loginUser(
-      email,
+      normalizedEmail,
       password,
     );
 
@@ -104,7 +131,8 @@ authRouters.post("/login", async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: "Welcome",
+      message:
+        "Welcome back to VaultFlow! Your payments infrastructure is ready. Let's get things moving.",
     });
   } catch (error) {
     next(error);
@@ -114,13 +142,6 @@ authRouters.post("/login", async (req, res, next) => {
 // =======================
 // refresh token endpoint
 // =======================
-
-export type RefreshPaylaod = {
-  id: string;
-  email: string;
-  status: string;
-  jti: string;
-};
 
 authRouters.post(
   "/refresh",
@@ -164,7 +185,7 @@ authRouters.get("/me", authenticateMiddleware, async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: "user data successfully retrieved",
+      message: "User data successfully retrieved",
       data: {
         user,
       },
@@ -188,7 +209,7 @@ authRouters.post("/logout", async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: "user signed-out",
+      message: "You've been signed out successfully. See you next time!",
     });
   } catch (error) {
     next(error);

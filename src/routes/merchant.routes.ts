@@ -9,11 +9,16 @@ import {
   removeMerchantMember,
 } from "../services/merchant.services";
 import {
+  AcceptInvitationPayloadType,
   acceptInvitationSchema,
+  CreateMerchantInvitationPayloadType,
   createMerchantInvitationSchema,
+  CreateMerchantPayloadType,
   createMerchantSchema,
-  merchantParamsDeleteSchema,
+  MerchantParamsPayloadType,
   merchantParamsSchema,
+  merchantUserIdParamsSchema,
+  merchantUserIdParamsSchemaPayloadType,
   validationErrorsFormat,
 } from "../validations/merchant.validation";
 import { csrfTokenMiddleware } from "../middlewares/csrf.token.middleware";
@@ -38,7 +43,7 @@ merchantRouters.post("/", csrfTokenMiddleware, async (req, res, next) => {
     }
 
     const userId = req.user!.id;
-    const { name, role } = parsedBody.data!;
+    const { name, role } = parsedBody.data as CreateMerchantPayloadType;
 
     const merchant = await createMerchantService(name, role, userId);
 
@@ -92,7 +97,8 @@ merchantRouters.post(
         validationErrorsFormat(parsedBody.error);
       }
 
-      const { merchantId, email, role, expiresAt } = parsedBody.data!;
+      const { merchantId, email, role, expiresAt } =
+        parsedBody.data as CreateMerchantInvitationPayloadType;
       const userId = req.user!.id;
 
       await membershipInvitation(merchantId, email, role, expiresAt, userId);
@@ -120,7 +126,7 @@ merchantRouters.post(
         validationErrorsFormat(parsedToken.error);
       }
 
-      const { token } = parsedToken.data!;
+      const { token } = parsedToken.data as AcceptInvitationPayloadType;
 
       await acceptInvitation(userEmail, userId, token);
 
@@ -143,7 +149,7 @@ merchantRouters.get(
   validateParams(merchantParamsSchema),
   async (req, res, next) => {
     try {
-      const { merchantId } = req.params as { merchantId: string };
+      const { merchantId } = req.params as MerchantParamsPayloadType;
       const userId = req.user!.id;
 
       const members = await getMerchantMembers(merchantId, userId);
@@ -167,13 +173,11 @@ merchantRouters.get(
 merchantRouters.delete(
   "/:merchantId/members/:userId",
   csrfTokenMiddleware,
-  validateParams(merchantParamsDeleteSchema),
+  validateParams(merchantUserIdParamsSchema),
   async (req, res, next) => {
     try {
-      const { merchantId, userId } = req.params as {
-        merchantId: string;
-        userId: string;
-      };
+      const { merchantId, userId } =
+        req.params as merchantUserIdParamsSchemaPayloadType;
       const authUserId = req.user!.id;
 
       await removeMerchantMember(authUserId, merchantId, userId);

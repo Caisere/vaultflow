@@ -66,3 +66,4 @@ export const apiKeyParamsSchema = z.object({
 });
 
 export type GetApiKeyDetailsParamsType = z.infer<typeof apiKeyParamsSchema>;
+export type GetApiKeysQueryType = z.infer<typeof getApiKeysQuerySchema>;

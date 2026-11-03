@@ -31,3 +31,7 @@ const loginSchema = z.object({
     .openapi({ example: "Password@124" }),
 });
 export { registerSchema, loginSchema };
+
+export type RegisterPayloadType = z.infer<typeof registerSchema>;
+export type VerifyEmailType = z.infer<typeof verifyEmailSchema>;
+export type LoginPayloadType = z.infer<typeof loginSchema>;

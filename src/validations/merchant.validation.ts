@@ -27,7 +27,7 @@ export const merchantParamsSchema = z.object({
 
 export type merchantParamsType = z.infer<typeof merchantParamsSchema>;
 
-export const merchantParamsDeleteSchema = z.object({
+export const merchantUserIdParamsSchema = z.object({
   merchantId: z.uuid({ message: "Invalid merchant ID format" }),
   userId: z.uuid({ message: "Invalid user ID format" }),
 });
@@ -38,3 +38,15 @@ export function validationErrorsFormat(error: ZodError): void {
   logger.error(errorMessages);
   throw new AppError(400, errorMessages);
 }
+
+export type CreateMerchantPayloadType = z.infer<typeof createMerchantSchema>;
+export type AcceptInvitationPayloadType = z.infer<
+  typeof acceptInvitationSchema
+>;
+export type CreateMerchantInvitationPayloadType = z.infer<
+  typeof createMerchantInvitationSchema
+>;
+export type MerchantParamsPayloadType = z.infer<typeof merchantParamsSchema>;
+export type merchantUserIdParamsSchemaPayloadType = z.infer<
+  typeof merchantUserIdParamsSchema
+>;
