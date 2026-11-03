@@ -28,10 +28,9 @@ import {
   revokeSessionFamily,
   supersededVerificationCode,
 } from "../respositories/auth.respository";
-import { User, VerificationData } from "../types";
+import { RefreshPaylaod, User, VerificationData } from "../types";
 import { loginSchema, registerSchema } from "../validations/auth.validation";
 import { buildRefreshSessionData } from "../lib/jwt";
-import { RefreshPaylaod } from "../routes/auth.routes";
 import { pool } from "../lib/db";
 import { refreshMaxAge } from "../constants/cookies";
 
@@ -66,20 +65,8 @@ export async function registerUser(
   email: string,
   password: string,
 ) {
-  const parsedPayload = registerSchema.safeParse({ name, email, password });
-
-  // sanitize user inputs
-  if (!parsedPayload.success) {
-    const fieldError = parsedPayload.error.flatten().fieldErrors;
-    const errorMessages = Object.values(fieldError).flat().join(". ");
-    throw new AppError(400, errorMessages);
-  }
-
-  // normalized email again uppercase values
-  const normalizedEmail = parsedPayload.data.email.toLowerCase();
-
   // find user with the same email in db
-  const existingUser = await findUserByEmail(normalizedEmail);
+  const existingUser = await findUserByEmail(email);
 
   // return error is user with email already exist
   if (existingUser) {
@@ -87,14 +74,10 @@ export async function registerUser(
   }
 
   // hash user password
-  const hashedPassword = await hashPassword(parsedPayload.data.password);
+  const hashedPassword = await hashPassword(password);
 
   // create user
-  const user = await createUser(
-    (name = parsedPayload.data.name),
-    normalizedEmail,
-    hashedPassword,
-  );
+  const user = await createUser(name, email, hashedPassword);
 
   if (!user) {
     throw new AppError(500, "Unable to register user, please try again");
@@ -180,23 +163,13 @@ export async function resendOtpCode(userId: string): Promise<void> {
 // login service
 // =================================
 export async function loginUser(email: string, password: string) {
-  const parsedPayload = loginSchema.safeParse({ email, password });
-
-  if (!parsedPayload.success) {
-    const fieldError = parsedPayload.error.flatten().fieldErrors;
-    const errorMessages = Object.values(fieldError).flat().join(". ");
-    throw new AppError(400, errorMessages);
-  }
-
-  const normalizedEmail = parsedPayload.data.email.toLowerCase().trim();
-
-  const user = await findUserByEmailWithPassword(normalizedEmail);
+  const user = await findUserByEmailWithPassword(email);
 
   if (!user || !user.password_hash) {
     throw new AppError(401, "Invalid email or password");
   }
 
-  if (user.status === "SUSPENDED" || user.status === "INACTIVE") {
+  if (user.status !== "ACTIVE") {
     throw new AppError(
       403,
       "Account is not active. Please verify your email or contact support.",
@@ -210,10 +183,7 @@ export async function loginUser(email: string, password: string) {
     );
   }
 
-  const isPasswordValid = await comparePassword(
-    parsedPayload.data.password,
-    user.password_hash,
-  );
+  const isPasswordValid = await comparePassword(password, user.password_hash);
 
   if (!isPasswordValid) {
     throw new AppError(401, "Invalid email or password");

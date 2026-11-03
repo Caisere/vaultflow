@@ -13,6 +13,7 @@ import {
   GetApiKeyDetailsParamsType,
   updateApiKeyMetadataSchema,
   UpdateApiKeyMetadataType,
+  GetApiKeysQueryType,
 } from "../validations/api.key.validation";
 import {
   createApiKey,
@@ -86,7 +87,7 @@ apiKeyRouters.get(
         validationErrorsFormat(parsedQuery.error);
       }
 
-      const query = parsedQuery.data!;
+      const query = parsedQuery.data as GetApiKeysQueryType;
 
       const { apiKeys, total } = await getApiKeys(userId, merchantId, query);
 

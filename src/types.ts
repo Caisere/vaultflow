@@ -6,6 +6,13 @@ export type ApiResponse<T> = {
   data?: T;
 };
 
+export type RefreshPaylaod = {
+  id: string;
+  email: string;
+  status: string;
+  jti: string;
+};
+
 export type User = {
   id: string;
   name: string;
