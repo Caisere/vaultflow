@@ -9,4 +9,8 @@ export const bgJobConstants = {
     INVITATION_EMAIL_QUEUE_NAME: "merchant-invitation-email-queue",
     INVITAION_EMAIL_JOB_NAME: "merchant-invitation-email-job",
   },
+  transactionJob: {
+    TRANSACTION_RISK_CHECK_QUEUE_NAME: "transaction-risk-check-queue",
+    TRANSACTION_RISK_CHECK_JOB_NAME: "transaction-risk-check-job",
+  },
 } as const;
