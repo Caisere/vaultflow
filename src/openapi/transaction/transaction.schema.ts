@@ -18,8 +18,6 @@ export const CreateTransactionSuccessResponse = z.object({
   success: z.boolean().openapi({ example: true }),
   message: z.string().openapi({ example: "transaction submitted" }),
   data: z.object({
-    body: z.object({
-      transactionId: z.string().openapi({ example: "ht4243-2342-ftgs..." }),
-    }),
+    body: z.string().openapi({ example: "ht4243-2342-ftgs..." }),
   }),
 });

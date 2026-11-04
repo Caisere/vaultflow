@@ -202,3 +202,22 @@ export type AuthenticateApiKeyDBData = Omit<
   secret_hash: string;
   merchant_status: "ACTIVE" | "INACTIVE" | "SUSPENDED";
 };
+
+export type CreateTransactionRecordResultType = {
+  id: string;
+};
+
+export type CreateIdempotencyRecordResultType =
+  CreateTransactionRecordResultType;
+
+export type GetIdempotencyRecordResultType =
+  CreateIdempotencyRecordResultType & {
+    request_hash: string;
+    status: string;
+    response_status: number;
+    response_body: string;
+  };
+
+export type CompleteIdempotencyRecordResultType = {
+  status: string;
+};

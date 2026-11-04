@@ -1,6 +1,12 @@
 import { PoolClient } from "pg";
 import { pool } from "../lib/db";
-import { AuthenticateApiKeyDBData } from "../types";
+import {
+  AuthenticateApiKeyDBData,
+  CompleteIdempotencyRecordResultType,
+  CreateIdempotencyRecordResultType,
+  CreateTransactionRecordResultType,
+  GetIdempotencyRecordResultType,
+} from "../types";
 
 export async function getAuthenticateApiKey(
   keyIdentifier: string,
@@ -25,8 +31,8 @@ export async function createTransactionRecord(
   currency: "NGN" | "USD",
   customerReference: string,
   client: PoolClient,
-) {
-  const result = await client.query(
+): Promise<CreateTransactionRecordResultType> {
+  const result = await client.query<CreateTransactionRecordResultType>(
     `
       INSERT INTO transactions (
         merchant_id,
@@ -49,8 +55,8 @@ export async function createIdempotencyRecord(
   merchantId: string,
   requeshHash: string,
   client: PoolClient,
-) {
-  const result = await client.query(
+): Promise<CreateIdempotencyRecordResultType> {
+  const result = await client.query<CreateIdempotencyRecordResultType>(
     `
       INSERT INTO idempotency_records (merchant_id, key, request_hash, status, expires_at)
       VALUES ($1, $2, $3, 'IN_PROGRESS', CURRENT_TIMESTAMP + INTERVAL '24 hours'
@@ -68,10 +74,11 @@ export async function getIdempotencyRecord(
   idempotencyKey: string,
   merchantId: string,
   client: PoolClient,
-) {
-  const result = await client.query(
+): Promise<GetIdempotencyRecordResultType> {
+  const result = await client.query<GetIdempotencyRecordResultType>(
     `
       SELECT
+        id,
         request_hash,
         status,
         response_status,
@@ -94,8 +101,8 @@ export async function completeIdempotencyRecord(
   responseStatus: number,
   responseBody: object,
   client: PoolClient,
-) {
-  const result = await client.query(
+): Promise<CompleteIdempotencyRecordResultType> {
+  const result = await client.query<CompleteIdempotencyRecordResultType>(
     `
       UPDATE idempotency_records
       SET 

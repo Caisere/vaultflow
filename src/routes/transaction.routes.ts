@@ -39,7 +39,9 @@ publicTransactionRouters.post(
 
       res.status(202).json({
         success: true,
-        message: "transaction submitted",
+        message: replayed
+          ? "Idempotency-Key was already used with a different request body"
+          : "transaction submitted",
         data: {
           body,
         },

@@ -1,6 +1,7 @@
 import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
 import { amountToMinorUnit, hashSecret } from "../lib/helper";
+import { transactionRiskCheckJob } from "../queues/transaction.risk.check.queue";
 import {
   completeIdempotencyRecord,
   createIdempotencyRecord,
@@ -15,12 +16,17 @@ type CreateTransactionType = {
   merchantId: string;
 };
 
+type CreateTransactionResponseType = {
+  replayed: boolean;
+  body: string;
+};
+
 export async function createTransaction({
   transactionData,
   idempotencyKey,
   merchantId,
-}: CreateTransactionType) {
-  console.log(idempotencyKey);
+}: CreateTransactionType): Promise<CreateTransactionResponseType> {
+  // console.log(idempotencyKey);
   const requestHash = hashSecret(JSON.stringify(transactionData));
 
   const client = await pool.connect();
@@ -82,11 +88,11 @@ export async function createTransaction({
     }
 
     // start risk bj
-    //  await transactionRiskCheckJob(transaction.id, client);
+    // await transactionRiskCheckJob(transaction.id, client);
 
     await client.query("COMMIT");
 
-    return { replayed: false, transactionResponse };
+    return { replayed: false, body: transactionResponse.transactionId };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
