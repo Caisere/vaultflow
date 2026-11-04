@@ -2,10 +2,10 @@ import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
 import { amountToMinorUnit, hashSecret } from "../lib/helper";
 import {
+  completeIdempotencyRecord,
   createIdempotencyRecord,
   createTransactionRecord,
-  getTransactionByIdempotencyKey,
-  updateIdempotencyKeyTnxId,
+  getIdempotencyRecord,
 } from "../respositories/transaction.repository";
 import { CreateTransactionRequestType } from "../validations/transaction.validation";
 
@@ -26,54 +26,67 @@ export async function createTransaction({
   const client = await pool.connect();
 
   try {
-    const createIdempotencyDetail = await createIdempotencyRecord(
+    await client.query("BEGIN");
+
+    const record = await createIdempotencyRecord(
       idempotencyKey,
       merchantId,
       requestHash,
       client,
     );
 
-    if (!createIdempotencyDetail) {
-      const transaction = await getTransactionByIdempotencyKey(
+    if (!record) {
+      const existing = await getIdempotencyRecord(
         idempotencyKey,
         merchantId,
         client,
       );
-      await client.query("COMMIT");
-      return transaction;
-    }
 
-    const amount = amountToMinorUnit(transactionData.amount);
+      if (!existing) {
+        throw new AppError(409, "Request conflict, please retry");
+      }
+
+      if (existing.request_hash !== requestHash) {
+        throw new AppError(
+          422,
+          "Idempotency key was already used with a different request",
+        );
+      }
+
+      await client.query("COMMIT");
+      return { replayed: true, body: existing.response_body };
+    }
 
     const transaction = await createTransactionRecord(
       merchantId,
       transactionData.externalReference,
-      amount,
+      amountToMinorUnit(transactionData.amount),
       transactionData.currency,
       transactionData.customerReference,
       client,
     );
 
-    if (!transaction) {
-      throw new AppError(500, "Failed to create transaction record");
-    }
+    const transactionResponse = { transactionId: transaction.id };
 
-    const updateIdempotencyStatus = await updateIdempotencyKeyTnxId(
-      transaction.id,
-      idempotencyKey,
+    const updateIdempotencyStatus = await completeIdempotencyRecord(
+      transactionResponse.transactionId,
+      record.id,
       merchantId,
+      202,
+      transactionResponse,
       client,
     );
 
-    if (!updateIdempotencyKeyTnxId) {
+    if (!updateIdempotencyStatus) {
       throw new AppError(500, "Failed to update idempotency transaction_id");
     }
 
     // start risk bj
+    //  await insertOutboxJob(transaction.id, "RISK_CHECK", client);
 
     await client.query("COMMIT");
 
-    return { transactionId: transaction.id };
+    return { replayed: false, transactionResponse };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

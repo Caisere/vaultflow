@@ -29,17 +29,19 @@ publicTransactionRouters.post(
       const transactionData =
         parsedPayload.data as CreateTransactionRequestType;
 
-      const transaction = await createTransaction({
+      const { replayed, body } = await createTransaction({
         transactionData,
         idempotencyKey,
         merchantId,
       });
 
+      if (replayed) res.setHeader("Idempotent-Replayed", "true");
+
       res.status(202).json({
         success: true,
         message: "transaction submitted",
         data: {
-          transaction,
+          body,
         },
       });
     } catch (error) {

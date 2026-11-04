@@ -54,7 +54,7 @@ export async function createIdempotencyRecord(
     `
       INSERT INTO idempotency_records (merchant_id, key, request_hash, status, expires_at)
       VALUES ($1, $2, $3, 'IN_PROGRESS', CURRENT_TIMESTAMP + INTERVAL '24 hours'
-      );
+      )
       ON CONFLICT (merchant_id, key) DO NOTHING
       RETURNING id
     `,
@@ -64,7 +64,7 @@ export async function createIdempotencyRecord(
   return result.rows[0] ?? null;
 }
 
-export async function getTransactionByIdempotencyKey(
+export async function getIdempotencyRecord(
   idempotencyKey: string,
   merchantId: string,
   client: PoolClient,
@@ -72,42 +72,43 @@ export async function getTransactionByIdempotencyKey(
   const result = await client.query(
     `
       SELECT
-        ir.request_hash,
-        ir.status,
-        ir.response_status,
-        ir.response_body,
-        t.id AS transaction_id
-        t.status AS transaction_status
-        t.amount_minor AS amount 
-      FROM idempotency_records AS ir
-      LEFT JOIN transactions AS t
-        ON t.id = ir.transaction_id
-      WHERE ir.merchant_id = $1
-        AND ir.key = $2;
+        request_hash,
+        status,
+        response_status,
+        response_body,
+      FROM idempotency_records
+      WHERE merchant_id = $1
+        AND key = $2
+        AND expires_at > NOW();
     `,
     [merchantId, idempotencyKey],
   );
 
-  return result.rows[0];
+  return result.rows[0] ?? null;
 }
 
-export async function updateIdempotencyKeyTnxId(
+export async function completeIdempotencyRecord(
   transactionId: string,
   idempotencyKeyId: string,
   merchantId: string,
+  responseStatus: number,
+  responseBody: object,
   client: PoolClient,
 ) {
   const result = await client.query(
     `
       UPDATE idempotency_records
-      SET transaction_id = $1, 
+      SET 
+        transaction_id = $1,
+        response_status = $2,
+        response_body = $3,
         status = 'COMPLETED', 
         updatad_at = NOW()
-      WHERE id = $2
-        AND merchant_id = $3
+      WHERE id = $4
+        AND merchant_id = $5
       RETURNING status
     `,
-    [transactionId, idempotencyKeyId, merchantId],
+    [transactionId, responseStatus, responseBody, idempotencyKeyId, merchantId],
   );
 
   return result.rows[0] ?? null;
