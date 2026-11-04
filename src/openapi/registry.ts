@@ -23,5 +23,5 @@ registry.registerComponent("securitySchemes", "csrfCookie", {
 registry.registerComponent("securitySchemes", "BearerAuth", {
   type: "http",
   scheme: "bearer",
-  bearerFormat: "jwt",
+  bearerFormat: "API Key",
 });
