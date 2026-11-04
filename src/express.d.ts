@@ -11,6 +11,7 @@ declare global {
         status: string;
       };
       merchant?: AuthenticatedMerchant;
+      idempotencyKey: string;
     }
   }
 }

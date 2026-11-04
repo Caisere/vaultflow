@@ -138,3 +138,24 @@ export function confirmIsValidApiKey(
 
   return isValid;
 }
+
+// transaction helpers
+export function amountToMinorUnit(amount: string): BigInt {
+  const [major, minor] = amount.split(".");
+
+  return BigInt(major) * 100n + BigInt(minor.padEnd(2, "0"));
+}
+
+export function amountToMajotUnit(amount: string): string {
+  const value = BigInt(amount);
+
+  const major = value / 100n;
+  const minor = (value % 100n).toString().padStart(2, "0");
+
+  return `${major}.${minor}`;
+}
+
+// export function idempotencyRequestHash(payload: object): string {
+//   return createHash
+// }
+
