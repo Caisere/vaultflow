@@ -82,7 +82,7 @@ export async function createTransaction({
     }
 
     // start risk bj
-    //  await insertOutboxJob(transaction.id, "RISK_CHECK", client);
+    //  await transactionRiskCheckJob(transaction.id, client);
 
     await client.query("COMMIT");
 
