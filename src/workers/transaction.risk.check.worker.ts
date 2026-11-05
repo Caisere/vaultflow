@@ -9,7 +9,7 @@ logger.info(
 );
 
 export const transactionRiskCheckWorker = new Worker(
-  bgJobConstants.transactionJob.TRANSACTION_RISK_CHECK_JOB_NAME,
+  bgJobConstants.transactionJob.TRANSACTION_RISK_CHECK_QUEUE_NAME,
   async (job: Job) => {
     if (
       job.name !== bgJobConstants.transactionJob.TRANSACTION_RISK_CHECK_JOB_NAME
@@ -20,7 +20,8 @@ export const transactionRiskCheckWorker = new Worker(
     const { transactionId, client } =
       job.data as TransactionRiskCheckJobRiskCheckJobData;
 
-    logger.info({ transactionId, client });
+    // logger.info({ transactionId, client });
+    logger.info("Risk_Check Completed");
   },
   { connection: bullmqConnection },
 );

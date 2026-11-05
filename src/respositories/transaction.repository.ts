@@ -82,7 +82,7 @@ export async function getIdempotencyRecord(
         request_hash,
         status,
         response_status,
-        response_body,
+        response_body
       FROM idempotency_records
       WHERE merchant_id = $1
         AND key = $2
@@ -110,7 +110,7 @@ export async function completeIdempotencyRecord(
         response_status = $2,
         response_body = $3,
         status = 'COMPLETED', 
-        updatad_at = NOW()
+        updated_at = NOW()
       WHERE id = $4
         AND merchant_id = $5
       RETURNING status
