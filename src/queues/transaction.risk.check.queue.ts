@@ -11,16 +11,13 @@ export const transactionRiskCheckQueue = new Queue(
 
 export type TransactionRiskCheckJobRiskCheckJobData = {
   transactionId: string;
-  client: PoolClient;
 };
 
 export async function transactionRiskCheckJob(
   transactionId: string,
-  client: PoolClient,
 ) {
   const jobData: TransactionRiskCheckJobRiskCheckJobData = {
     transactionId,
-    client,
   };
 
   await transactionRiskCheckQueue.add(

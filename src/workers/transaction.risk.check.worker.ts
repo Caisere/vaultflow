@@ -17,7 +17,7 @@ export const transactionRiskCheckWorker = new Worker(
       return;
     }
 
-    const { transactionId, client } =
+    const { transactionId } =
       job.data as TransactionRiskCheckJobRiskCheckJobData;
 
     // logger.info({ transactionId, client });
