@@ -88,7 +88,7 @@ export async function createTransaction({
     }
 
     // start risk bj
-    await transactionRiskCheckJob(transaction.id, client);
+    await transactionRiskCheckJob(transaction.id);
 
     await client.query("COMMIT");
 

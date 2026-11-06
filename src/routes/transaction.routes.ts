@@ -52,17 +52,17 @@ publicTransactionRouters.post(
   },
 );
 
-export const merchantTransactionRouters = Router({ mergeParams: true });
+// export const merchantTransactionRouters = Router({ mergeParams: true });
 
-merchantTransactionRouters.get("/", async (req, res, next) => {
-  try {
-  } catch (error) {
-    next(error);
-  }
-});
-merchantTransactionRouters.get("/:transactionId", async (req, res, next) => {
-  try {
-  } catch (error) {
-    next(error);
-  }
-});
+// merchantTransactionRouters.get("/", async (req, res, next) => {
+//   try {
+//   } catch (error) {
+//     next(error);
+//   }
+// });
+// merchantTransactionRouters.get("/:transactionId", async (req, res, next) => {
+//   try {
+//   } catch (error) {
+//     next(error);
+//   }
+// });
