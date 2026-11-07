@@ -52,7 +52,7 @@ publicTransactionRouters.post(
   },
 );
 
-// export const merchantTransactionRouters = Router({ mergeParams: true });
+export const merchantTransactionRouters = Router({ mergeParams: true });
 
 // merchantTransactionRouters.get("/", async (req, res, next) => {
 //   try {
