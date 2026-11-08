@@ -45,7 +45,7 @@ export type SupportedRiskRule =
 
 export type RuleEvaluationResult = {
   triggered: boolean;
-  scoreContribution: number;
+  // scoreContribution: number;
 };
 
 export type RiskRuleType =

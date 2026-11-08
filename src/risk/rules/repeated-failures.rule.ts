@@ -3,7 +3,7 @@ import { RepeatedFailureConfig, RiskRuleEvaluator } from "../risk.types";
 
 export const repeatedFailuresEvaluator: RiskRuleEvaluator<RepeatedFailureConfig> =
   {
-    async evaluate(transaction, config) {
+    async evaluate(transaction, config): Promise<{ triggered: boolean }> {
       if (!transaction.customerReference) {
         throw new Error(
           "Cannot evaluate REPEATED_FAILURES without a customer reference",
@@ -20,7 +20,7 @@ export const repeatedFailuresEvaluator: RiskRuleEvaluator<RepeatedFailureConfig>
 
       return {
         triggered,
-        scoreContribution: triggered ? 40 : 0,
+        // scoreContribution: triggered ? 40 : 0,
       };
     },
   };

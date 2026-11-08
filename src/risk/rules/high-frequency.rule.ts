@@ -3,7 +3,7 @@ import { highFrequencyDb } from "../../respositories/risk.rules.repository";
 import { HighFrequencyConfig, RiskRuleEvaluator } from "../risk.types";
 
 export const highFrequencyEvaluator: RiskRuleEvaluator<HighFrequencyConfig> = {
-  async evaluate(transaction, config) {
+  async evaluate(transaction, config): Promise<{ triggered: boolean }> {
     if (!transaction.customerReference) {
       throw new Error(
         "Cannot evaluate HIGH_FREQUENCY without a customer reference",
@@ -18,10 +18,9 @@ export const highFrequencyEvaluator: RiskRuleEvaluator<HighFrequencyConfig> = {
       config.max_count,
     );
 
-    
     return {
       triggered,
-      scoreContribution: triggered ? 40 : 0,
+      // scoreContribution: triggered ? 40 : 0,
     };
   },
 };
