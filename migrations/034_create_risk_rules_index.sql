@@ -1,0 +1,1 @@
+CREATE INDEX idx_transactions_merchant_id_customer_reference_created_at ON transactions (merchant_id, customer_reference, created_at DESC)
