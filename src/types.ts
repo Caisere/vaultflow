@@ -1,6 +1,3 @@
-import { apiKeyEnvEnum } from "./validations/api.key.validation";
-import { CreateTransactionRequestType } from "./validations/transaction.validation";
-
 export type ApiResponse<T> = {
   success: boolean;
   message: string;
@@ -225,7 +222,7 @@ export type CompleteIdempotencyRecordResultType = {
 
 export type GetTransactionDetails = {
   id: string;
-  status: "PENDING" | "PROCESSING" | "SUCCESS" | "FAILED" | "FLAGGED";
+  status: "PENDING" | "PROCESSING" | "SUCCESS" | "FAILED" | "REQUIRES_REVIEW";
   merchant_id: string;
   customer_reference: string;
   amount_minor: number;
@@ -239,7 +236,6 @@ export type EvaluateTransactionRiskResult = {
   severity: "LOW" | "MEDIUM" | "HIGH";
   scoreContribution: number;
 };
-
 
 export interface FinalizeRiskDecisionInput {
   transactionId: string;
