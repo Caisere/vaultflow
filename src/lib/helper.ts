@@ -8,8 +8,9 @@ import crypto, {
 } from "node:crypto";
 import { env } from "../config/env";
 import { AppError } from "./appError";
-import { ApiKeyEnvironment } from "../types";
+import { ApiKeyEnvironment, EvaluateTransactionRiskResult } from "../types";
 import { logger } from "./logger";
+import { RiskRule } from "../risk/risk.types";
 
 export function generateOtp(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
@@ -159,3 +160,54 @@ export function amountToMajotUnit(amount: string): string {
 //   return createHash
 // }
 
+export function calculateRiskScore(
+  risks: EvaluateTransactionRiskResult[],
+): number {
+  return Math.min(
+    100,
+    risks.reduce((total, risk) => total + risk.scoreContribution, 0),
+  );
+}
+
+export function generateRiskLevel(riskScore: number): string {
+  return riskScore >= 80
+    ? "CRITICAL"
+    : riskScore >= 60
+      ? "HIGH"
+      : riskScore >= 40
+        ? "MEDIUM"
+        : "LOW";
+}
+
+export function generateRiskDecision(riskScore: number): string {
+  return riskScore >= 80 ? "REJECT" : riskScore >= 60 ? "REVIEW" : "APPROVE";
+}
+
+export function generateRiskEvaluated(
+  riskResults: EvaluateTransactionRiskResult[],
+): string {
+  const evaluatedRiskType = riskResults
+    .filter((riskResult) => riskResult.triggered)
+    .map((r) => r.ruleType);
+
+  return JSON.stringify(evaluatedRiskType);
+}
+
+export function generateRiskAssessmentResults(
+  riskResults: EvaluateTransactionRiskResult[],
+) {
+  const riskScore = calculateRiskScore(riskResults);
+
+  const riskLevel = generateRiskLevel(riskScore);
+
+  const evaluatedRules = generateRiskEvaluated(riskResults);
+
+  const riskDecision = generateRiskDecision(riskScore);
+
+  return {
+    riskScore,
+    riskLevel,
+    evaluatedRules,
+    riskDecision,
+  };
+}

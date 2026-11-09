@@ -2,12 +2,21 @@ import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
 import { amountToMinorUnit, hashSecret } from "../lib/helper";
 import { transactionRiskCheckJob } from "../queues/transaction.risk.check.queue";
+import { getActiveRiskRules } from "../respositories/risk.rules.repository";
 import {
   completeIdempotencyRecord,
   createIdempotencyRecord,
+  createTransactionProcessingAttempts,
   createTransactionRecord,
   getIdempotencyRecord,
+  getTransactionDetails,
+  getTransactionProcessingAttempts,
+  getTransactionStatus,
+  updateTransactionStatus,
 } from "../respositories/transaction.repository";
+import { dispatchRule } from "../risk/dispatcher";
+import { TransactionContext } from "../risk/risk.types";
+import { EvaluateTransactionRiskResult } from "../types";
 import { CreateTransactionRequestType } from "../validations/transaction.validation";
 
 type CreateTransactionType = {
@@ -26,7 +35,6 @@ export async function createTransaction({
   idempotencyKey,
   merchantId,
 }: CreateTransactionType): Promise<CreateTransactionResponseType> {
-  // console.log(idempotencyKey);
   const requestHash = hashSecret(JSON.stringify(transactionData));
 
   const client = await pool.connect();
@@ -99,4 +107,92 @@ export async function createTransaction({
   } finally {
     client.release();
   }
+}
+
+export async function claimTransaction(
+  transactionId: string,
+  workerId: string,
+) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const transaction = await getTransactionStatus(transactionId, client);
+
+    if (!transaction) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    if (transaction.status !== "PENDING") {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await updateTransactionStatus(transactionId, "PROCESSING", client);
+
+    const nextAttempt = await getTransactionProcessingAttempts(
+      transactionId,
+      client,
+    );
+
+    const processingAttemptId  = await createTransactionProcessingAttempts(
+      transactionId,
+      workerId,
+      nextAttempt,
+      client,
+    );
+
+    await client.query("COMMIT");
+
+    return {
+      transactionId,
+      processingAttemptId,
+      nextAttempt,
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function evaluateTransaction(
+  transactionId: string,
+): Promise<EvaluateTransactionRiskResult[]> {
+  const processingTransactionDetails =
+    await getTransactionDetails(transactionId);
+
+  if (!processingTransactionDetails) {
+    throw new AppError(404, "Transaction not found");
+  }
+
+  const transaction: TransactionContext = {
+    id: processingTransactionDetails.id,
+    merchantId: processingTransactionDetails.merchant_id,
+    amountMinor: Number(processingTransactionDetails.amount_minor),
+    currency: processingTransactionDetails.currency,
+    customerReference: processingTransactionDetails.customer_reference,
+  };
+
+  const rules = await getActiveRiskRules();
+
+  const results = [];
+
+  for (const rule of rules) {
+    const evaluation = await dispatchRule(rule, transaction);
+
+    results.push({
+      ruleName: rule.name,
+      ruleId: rule.id,
+      ruleType: rule.rule_type,
+      triggered: evaluation.triggered,
+      severity: rule.severity,
+      scoreContribution: evaluation.triggered ? rule.score_weight : 0,
+    });
+  }
+
+  return results;
 }
