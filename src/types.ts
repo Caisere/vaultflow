@@ -1,5 +1,3 @@
-import { apiKeyEnvEnum } from "./validations/api.key.validation";
-
 export type ApiResponse<T> = {
   success: boolean;
   message: string;
@@ -221,3 +219,26 @@ export type GetIdempotencyRecordResultType =
 export type CompleteIdempotencyRecordResultType = {
   status: string;
 };
+
+export type GetTransactionDetails = {
+  id: string;
+  status: "PENDING" | "PROCESSING" | "SUCCESS" | "FAILED" | "REQUIRES_REVIEW";
+  merchant_id: string;
+  customer_reference: string;
+  amount_minor: number;
+  currency: "NGN" | "USD";
+};
+export type EvaluateTransactionRiskResult = {
+  ruleName: string;
+  ruleId: string;
+  ruleType: string;
+  triggered: boolean;
+  severity: "LOW" | "MEDIUM" | "HIGH";
+  scoreContribution: number;
+};
+
+export interface FinalizeRiskDecisionInput {
+  transactionId: string;
+  processingAttemptId: string;
+  decision: string;
+}

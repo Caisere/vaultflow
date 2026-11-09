@@ -6,7 +6,9 @@ import {
   CreateIdempotencyRecordResultType,
   CreateTransactionRecordResultType,
   GetIdempotencyRecordResultType,
+  GetTransactionDetails,
 } from "../types";
+
 
 export async function getAuthenticateApiKey(
   keyIdentifier: string,
@@ -116,6 +118,109 @@ export async function completeIdempotencyRecord(
       RETURNING status
     `,
     [transactionId, responseStatus, responseBody, idempotencyKeyId, merchantId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function getTransactionStatus(
+  transactionId: string,
+  client?: PoolClient,
+) {
+  const queryClient = client ? client : pool;
+
+  const result = queryClient.query(
+    `
+      SELECT id, status
+      FROM transactions
+      WHERE id = $1
+      FOR UPDATE
+    `,
+    [transactionId],
+  );
+
+  return (await result).rows[0] ?? null;
+}
+
+export async function updateTransactionStatus(
+  transactionId: string,
+  status: string,
+  client?: PoolClient,
+) {
+  const queryClient = client ? client : pool;
+  await queryClient.query(
+    `
+        UPDATE transactions
+        SET status = $2,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1
+      `,
+    [transactionId, status],
+  );
+}
+
+export async function getTransactionProcessingAttempts(
+  transactionId: string,
+  client?: PoolClient,
+) {
+  const queryClient = client ? client : pool;
+
+  const result = await queryClient.query<{ next_attempt: number }>(
+    `
+      SELECT COALESCE(MAX(attempt_number), 0) + 1 AS next_attempt
+      FROM transaction_processing_attempts
+      WHERE transaction_id = $1
+    `,
+    [transactionId],
+  );
+
+  return result.rows[0].next_attempt;
+}
+
+export async function createTransactionProcessingAttempts(
+  transactionId: string,
+  workerId: string,
+  attemptNumber: number,
+  client?: PoolClient,
+) {
+  const queryClient = client ? client : pool;
+
+  const result = await queryClient.query<{ id: string }>(
+    `
+        INSERT INTO transaction_processing_attempts (
+          transaction_id,
+          attempt_number,
+          status,
+          worker_id
+        )
+        VALUES ($1, $2, 'PROCESSING', $3)
+        RETURNING id
+      `,
+    [transactionId, attemptNumber, workerId],
+  );
+
+  return result.rows[0].id;
+}
+
+export async function getTransactionDetails(
+  transactionId: string,
+  client?: PoolClient,
+): Promise<GetTransactionDetails> {
+  const queryClient = client ? client : pool;
+
+  const result = await queryClient.query<GetTransactionDetails>(
+    `
+      SELECT 
+        id, 
+        status, 
+        merchant_id,
+        customer_reference,
+        amount_minor,
+        currency
+      FROM transactions
+      WHERE id = $1
+    `,
+    [transactionId],
   );
 
   return result.rows[0] ?? null;
