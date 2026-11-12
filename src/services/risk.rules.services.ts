@@ -6,6 +6,11 @@ import {
   createRiskAssessmentResult,
 } from "../respositories/risk.rules.repository";
 import {
+  createOutboxEvent,
+  updateTransaction,
+  updateTransactionProcessingAttempt,
+} from "../respositories/transaction.repository";
+import {
   EvaluateTransactionRiskResult,
   FinalizeRiskDecisionInput,
 } from "../types";
@@ -59,7 +64,6 @@ export async function handleRiskDecision(input: FinalizeRiskDecisionInput) {
   const { transactionId, processingAttemptId, decision } = input;
 
   if (decision === "APPROVE") {
-    // logger.info({ transactionId, processingAttemptId, decision });
     return { shouldContinue: true };
   }
 
@@ -74,5 +78,44 @@ export async function handleRiskDecision(input: FinalizeRiskDecisionInput) {
       ? "transaction.requires_review"
       : "transaction.rejected";
 
-  // const client = await pool.connect();
+  const client = await pool.connect();
+
+  try {
+    const transactionResult = await updateTransaction(
+      status,
+      transactionId,
+      client,
+    );
+
+    await updateTransactionProcessingAttempt(
+      transactionId,
+      processingAttemptId,
+      status,
+      client,
+    );
+
+    const payload: {
+      event: string;
+      transactionId: string;
+      status: "REQUIRES_REVIEW" | "REJECTED";
+    } = {
+      event: eventType,
+      transactionId,
+      status,
+    };
+
+    await createOutboxEvent(transactionResult.merchant_id, payload, client);
+
+    await client.query("COMMIT");
+
+    return {
+      shouldContinue: false,
+      status,
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }

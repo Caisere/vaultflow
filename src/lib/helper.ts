@@ -9,8 +9,6 @@ import crypto, {
 import { env } from "../config/env";
 import { AppError } from "./appError";
 import { ApiKeyEnvironment, EvaluateTransactionRiskResult } from "../types";
-import { logger } from "./logger";
-import { RiskRule } from "../risk/risk.types";
 
 export function generateOtp(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
