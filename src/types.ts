@@ -242,3 +242,9 @@ export interface FinalizeRiskDecisionInput {
   processingAttemptId: string;
   decision: string;
 }
+
+export type PendingOutboxEvent = {
+  id: string;
+  event_type: string;
+  payload: string;
+};
