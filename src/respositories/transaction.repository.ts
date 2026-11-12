@@ -225,3 +225,82 @@ export async function getTransactionDetails(
 
   return result.rows[0] ?? null;
 }
+
+export async function updateTransaction(
+  status: "REQUIRES_REVIEW" | "REJECTED",
+  transactionId: string,
+  client: PoolClient,
+) {
+  const transactionResult = await client.query<{
+    id: string;
+    merchant_id: string;
+  }>(
+    `
+      UPDATE transactions
+        SET status = $1::varchar,
+          updated_at = CURRENT_TIMESTAMP,
+          processed_at = CASE
+            WHEN $1::varchar = 'REJECTED' THEN CURRENT_TIMESTAMP
+            ELSE processed_at
+          END
+        WHERE id = $2
+          AND status = 'PROCESSING'
+        RETURNING id, merchant_id
+      `,
+    [status, transactionId],
+  );
+
+  if (transactionResult.rowCount !== 1) {
+    throw new Error(
+      "Transaction could not be updated. It may no longer be processing.",
+    );
+  }
+
+  return transactionResult.rows[0];
+}
+
+export async function updateTransactionProcessingAttempt(
+  transactionId: string,
+  processingAttemptId: string,
+  status: "REQUIRES_REVIEW" | "REJECTED",
+  client: PoolClient,
+) {
+  const attemptResult = await client.query(
+    `
+        UPDATE transaction_processing_attempts
+        SET status = $1,
+            completed_at = CURRENT_TIMESTAMP
+        WHERE id = $2
+          AND transaction_id = $3
+          AND status = 'PROCESSING'
+        RETURNING id
+      `,
+    [status, processingAttemptId, transactionId],
+  );
+
+  if (attemptResult.rowCount !== 1) {
+    throw new Error("Processing attempt could not be updated.");
+  }
+
+}
+
+export async function createOutboxEvent(
+  merchantId: string,
+  payload: {
+    event: string;
+    transactionId: string;
+    status: "REQUIRES_REVIEW" | "REJECTED";
+  },
+  client: PoolClient,
+) {
+  await client.query(
+    `INSERT INTO outbox_events (
+        merchant_id,
+        transaction_id,
+        event_type,
+        payload
+      )
+      VALUES ($1, $2, $3, $4::jsonb)`,
+    [merchantId, payload.transactionId, payload.event, JSON.stringify(payload)],
+  );
+}
