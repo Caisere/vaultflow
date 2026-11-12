@@ -1,5 +1,6 @@
 import { PoolClient } from "pg";
 import { PendingOutboxEvent } from "../types";
+import { pool } from "../lib/db";
 
 export async function getPendingOutboxEvents(
   client: PoolClient,
@@ -19,18 +20,66 @@ export async function getPendingOutboxEvents(
   return result.rows;
 }
 
-export async function updatePendingOutboxEvents(
-  client: PoolClient,
+export async function markEventAsPublished(
   eventId: string,
+  publisherId: string,
 ): Promise<void> {
-  await client.query(
+  await pool.query(
     `
       UPDATE outbox_events
       SET status = 'PUBLISHED',
         published_at = CURRENT_TIMESTAMP,
-        attempts = attempts + 1
+        locked_at = NULL,
+        locked_by = NULL
       WHERE id = $1
+        AND locked_by = $2 
     `,
-    [eventId],
+    [eventId, publisherId],
   );
+}
+
+export async function claimOutboxEvents(
+  publisherId: string,
+): Promise<PendingOutboxEvent[]> {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const result = await client.query(
+      `WITH available_events AS (
+        SELECT id
+        FROM outbox_events
+        WHERE (
+          status = 'PENDING'
+          AND available_at <= CURRENT_TIMESTAMP
+        )
+        OR (
+          status = 'PROCESSING'
+          AND locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
+        )
+        ORDER BY created_at ASC
+        LIMIT 20
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE outbox_events AS events
+      SET status = 'PROCESSING',
+          locked_at = CURRENT_TIMESTAMP,
+          attempts = attempts + 1,
+          locked_by = $1
+      FROM available_events
+      WHERE events.id = available_events.id
+      RETURNING events.id, events.event_type, events.payload`,
+      [publisherId],
+    );
+
+    await client.query("COMMIT");
+
+    return result.rows;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
