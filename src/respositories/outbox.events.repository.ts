@@ -47,7 +47,6 @@ export async function claimOutboxEvents(
       UPDATE outbox_events AS events
       SET status = 'PROCESSING',
           locked_at = CURRENT_TIMESTAMP,
-          attempts = attempts + 1,
           locked_by = $1
       FROM available_events
       WHERE events.id = available_events.id
@@ -65,7 +64,6 @@ export async function claimOutboxEvents(
     client.release();
   }
 }
-
 
 export async function markEventAsPublished(
   eventId: string,
@@ -94,7 +92,7 @@ export async function markEventAsFailed(
   await pool.query(
     `
       UPDATE outbox_events
-      SET status = 'PENDING',
+      SET status = 'FAILED',
         available_at = CURRENT_TIMESTAMP + ($1 * INTERVAL '1 millisecond'),
         last_error = $2,
         locked_at = NULL,
@@ -105,4 +103,3 @@ export async function markEventAsFailed(
     [retryDelay, error, eventId, publisherId],
   );
 }
-

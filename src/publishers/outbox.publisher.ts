@@ -3,16 +3,16 @@ import { publishPendingOutboxEvents } from "../queues/wehbook.outbox.event.queue
 
 let isPublishing = false;
 
-
 async function startOutboxPublisher() {
   // Run immediately on startup.
   await publishPendingOutboxEvents();
 
   // Then run every 3 seconds.
   setInterval(async () => {
-      if (isPublishing) return;
+    if (isPublishing) return;
 
-      isPublishing = true;
+    isPublishing = true;
+    logger.info("Continuous running");
     try {
       await publishPendingOutboxEvents();
     } catch (error) {
@@ -25,8 +25,7 @@ async function startOutboxPublisher() {
 
 startOutboxPublisher();
 
-
-
+logger.info("outbox-publisher started");
 
 // setInterval(async () => {
 //   if (isPublishing) return;
