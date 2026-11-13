@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "db:migrate": "tsx src/db/migrate.ts",
     "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "outbox:publisher": "tsx src/publishers/outbox.publisher.ts"
   },
   "keywords": [],
   "author": "",
