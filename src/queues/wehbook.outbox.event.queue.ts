@@ -3,9 +3,11 @@ import { bgJobConstants } from "../constants/background-job-names";
 import { bullmqConnection } from "../lib/bullmq-connection";
 import {
   claimOutboxEvents,
+  markEventAsFailed,
   markEventAsPublished,
 } from "../respositories/outbox.events.repository";
 import { randomUUID } from "node:crypto";
+import { failedEventRetryDelay } from "../lib/helper";
 
 const publisherId = `outbox-publisher-${randomUUID()}`;
 
@@ -45,7 +47,12 @@ export async function publishPendingOutboxEvents() {
       );
 
       await markEventAsPublished(event.id, publisherId);
-    } catch (error) {}
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Unknown publishing error";
+      const retryDelay = failedEventRetryDelay(event.attempts);
+      await markEventAsFailed(event.id, message, retryDelay, publisherId);
+    }
   }
 
   return events.length;

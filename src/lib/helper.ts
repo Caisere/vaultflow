@@ -209,3 +209,8 @@ export function generateRiskAssessmentResults(
     riskDecision,
   };
 }
+
+export function failedEventRetryDelay(eventAttempt: number) {
+  const retryDelay = Math.min(1000 * 2 ** (eventAttempt - 1), 5 * 60 * 1000);
+  return retryDelay;
+}

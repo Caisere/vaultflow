@@ -247,4 +247,5 @@ export type PendingOutboxEvent = {
   id: string;
   event_type: string;
   payload: string;
+  attempts: number;
 };

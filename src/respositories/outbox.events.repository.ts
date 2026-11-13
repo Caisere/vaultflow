@@ -20,24 +20,6 @@ export async function getPendingOutboxEvents(
   return result.rows;
 }
 
-export async function markEventAsPublished(
-  eventId: string,
-  publisherId: string,
-): Promise<void> {
-  await pool.query(
-    `
-      UPDATE outbox_events
-      SET status = 'PUBLISHED',
-        published_at = CURRENT_TIMESTAMP,
-        locked_at = NULL,
-        locked_by = NULL
-      WHERE id = $1
-        AND locked_by = $2 
-    `,
-    [eventId, publisherId],
-  );
-}
-
 export async function claimOutboxEvents(
   publisherId: string,
 ): Promise<PendingOutboxEvent[]> {
@@ -69,7 +51,7 @@ export async function claimOutboxEvents(
           locked_by = $1
       FROM available_events
       WHERE events.id = available_events.id
-      RETURNING events.id, events.event_type, events.payload`,
+      RETURNING events.id, events.event_type, events.payload, events.attempts`,
       [publisherId],
     );
 
@@ -83,3 +65,44 @@ export async function claimOutboxEvents(
     client.release();
   }
 }
+
+
+export async function markEventAsPublished(
+  eventId: string,
+  publisherId: string,
+): Promise<void> {
+  await pool.query(
+    `
+      UPDATE outbox_events
+      SET status = 'PUBLISHED',
+        published_at = CURRENT_TIMESTAMP,
+        locked_at = NULL,
+        locked_by = NULL
+      WHERE id = $1
+        AND locked_by = $2 
+    `,
+    [eventId, publisherId],
+  );
+}
+
+export async function markEventAsFailed(
+  eventId: string,
+  error: string,
+  retryDelay: number,
+  publisherId: string,
+) {
+  await pool.query(
+    `
+      UPDATE outbox_events
+      SET status = 'PENDING',
+        available_at = CURRENT_TIMESTAMP + ($1 * INTERVAL '1 millisecond'),
+        last_error = $2,
+        locked_at = NULL,
+        locked_by = NULL
+      WHERE id = $3
+        AND status = 'PROCESSING'
+        AND locked_by = $4`,
+    [retryDelay, error, eventId, publisherId],
+  );
+}
+
