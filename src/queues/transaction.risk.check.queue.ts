@@ -1,8 +1,7 @@
 import { Queue } from "bullmq";
 import { bgJobConstants } from "../constants/background-job-names";
 import { bullmqConnection } from "../lib/bullmq-connection";
-import { PoolClient } from "pg";
-import { logger } from "../lib/logger";
+
 
 export const transactionRiskCheckQueue = new Queue(
   bgJobConstants.transactionJob.TRANSACTION_RISK_CHECK_QUEUE_NAME,

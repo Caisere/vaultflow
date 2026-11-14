@@ -48,4 +48,7 @@ export const env = {
   api_key_rotation_grace_period: Number(
     checkRequiredEnvVariable("API_KEY_ROTATION_GRACE_PERIOD_HOURS"),
   ),
+  outbox_maximum_publish_attempt: Number(
+    checkRequiredEnvVariable("OUTBOX_MAXIMUM_PUBLISH_ATTEMPT"),
+  ),
 } as const;
