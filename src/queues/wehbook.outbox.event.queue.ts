@@ -5,6 +5,9 @@ import {
   claimOutboxEvents,
   markEventAsFailed,
   markEventAsPublished,
+  MAX_PUBLISH_ATTEMPT,
+  recordPublishAttempt,
+  scheduleEventRetry,
 } from "../respositories/outbox.events.repository";
 import { randomUUID } from "node:crypto";
 import { failedEventRetryDelay } from "../lib/helper";
@@ -26,6 +29,22 @@ export async function publishPendingOutboxEvents() {
   const events = await claimOutboxEvents(publisherId);
 
   for (const event of events) {
+    if (event.retry_count >= MAX_PUBLISH_ATTEMPT) {
+      await markEventAsFailed(
+        event.id,
+        "Automatic publishing attempts exhausted",
+        publisherId,
+      );
+
+      continue;
+    }
+
+    const attempt = await recordPublishAttempt(event.id, publisherId);
+
+    if (!attempt) {
+      continue;
+    }
+
     const jobData = {
       outboxEventId: event.id,
     } satisfies PendingOutboxEventJobData;
@@ -41,7 +60,7 @@ export async function publishPendingOutboxEvents() {
             type: "exponential",
             delay: 2000,
           },
-          removeOnComplete: true,
+          // removeOnComplete: true,
           removeOnFail: false,
         },
       );
@@ -50,8 +69,15 @@ export async function publishPendingOutboxEvents() {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Unknown publishing error";
-      const retryDelay = failedEventRetryDelay(event.attempts);
-      await markEventAsFailed(event.id, message, retryDelay, publisherId);
+
+      if (attempt.retry_count >= MAX_PUBLISH_ATTEMPT) {
+        await markEventAsFailed(event.id, message, publisherId);
+        continue;
+      }
+
+      const retryDelay = failedEventRetryDelay(attempt.retry_count);
+
+      await scheduleEventRetry(event.id, message, publisherId, retryDelay);
     }
   }
 

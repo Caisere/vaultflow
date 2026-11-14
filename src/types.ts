@@ -248,4 +248,11 @@ export type PendingOutboxEvent = {
   event_type: string;
   payload: string;
   attempts: number;
+  retry_count: number;
+  locked_by: string;
 };
+
+export type RecordPublishAttemptType = Pick<
+  PendingOutboxEvent,
+  "attempts" | "retry_count"
+>;
