@@ -51,9 +51,6 @@ export const transactionRiskCheckWorker = new Worker(
     };
 
     await handleRiskDecision(handleRiskDecisionPayload);
-
-    // logger.info({ transactionId, client });
-    logger.info("Risk_Check Completed");
   },
   { connection: bullmqConnection },
 );

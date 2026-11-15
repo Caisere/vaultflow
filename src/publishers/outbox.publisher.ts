@@ -12,7 +12,6 @@ async function startOutboxPublisher() {
     if (isPublishing) return;
 
     isPublishing = true;
-    logger.info("Continuous running");
     try {
       await publishPendingOutboxEvents();
     } catch (error) {
