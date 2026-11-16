@@ -1,7 +1,13 @@
 import { PoolClient } from "pg";
-import { PendingOutboxEvent, RecordPublishAttemptType } from "../types";
+import {
+  ClaimPublishedOutboxEventType,
+  PendingOutboxEvent,
+  RecordPublishAttemptType,
+  WebhookEndpoints,
+} from "../types";
 import { pool } from "../lib/db";
 import { env } from "../config/env";
+import { AppError } from "../lib/appError";
 
 export const MAX_PUBLISH_ATTEMPT = env.outbox_maximum_publish_attempt;
 
@@ -146,5 +152,73 @@ export async function scheduleEventRetry(
         AND status = 'PROCESSING'
         AND locked_by = $4`,
     [retryDelay, errorMessage, eventId, publisherId],
+  );
+}
+
+export async function claimPublishedOutboxEvent(
+  outboxEventId: string,
+): Promise<ClaimPublishedOutboxEventType | null> {
+  const result = await pool.query<ClaimPublishedOutboxEventType>(
+    `
+      SELECT id, merchant_id, transaction.id, event_type, payload
+      FROM outbox_events
+      WHERE id = $1
+        AND status = 'PUBLISHED'
+    `,
+    [outboxEventId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function getSubscribedEndpoints(
+  merchantId: string,
+  eventType: string,
+): Promise<WebhookEndpoints[]> {
+  const result = await pool.query<WebhookEndpoints>(
+    `
+      SELECT 
+        we.id
+        ws.merchant_id
+      FROM webhook_endpoints AS we
+      INNER JOIN webhook_subscriptions AS ws 
+        ON ws.webhook_endpoints.id = we.id 
+      WHERE we.merchant_id = $1
+        AND we.status = 'ACTIVE'
+        AND ws.event_type = $2
+    `,
+    [merchantId, eventType],
+  );
+
+  return result.rows;
+}
+
+export async function createDeliveryRecords(
+  event: ClaimPublishedOutboxEventType,
+  endpoint: WebhookEndpoints,
+  client: PoolClient,
+) {
+  await client.query(
+    `
+      INSERT INTO webhook_deliveries (
+        merchant_id,
+        endpoint_id,
+        transaction_id,
+        event_id,
+        event_type,
+        payload
+      )
+        VALUES ($1, $2, $3, $4, $5, $6)
+        ON CONFLICT (event_id, endpoint_id)
+        DO NOTHING
+    `,
+    [
+      event.merchant_id,
+      endpoint.id,
+      event.transaction_id,
+      event.id,
+      event.event_type,
+      JSON.stringify(event.payload),
+    ],
   );
 }
