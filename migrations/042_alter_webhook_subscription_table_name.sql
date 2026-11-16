@@ -1,2 +1,2 @@
 ALTER TABLE webhookd_subscriptions
-RENAME webhookd_subscriptions TO webhook_subscriptions
+RENAME TO webhook_subscriptions;

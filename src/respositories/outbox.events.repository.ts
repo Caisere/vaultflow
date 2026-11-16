@@ -204,12 +204,12 @@ export async function createDeliveryRecords(
         merchant_id,
         endpoint_id,
         transaction_id,
-        event_id,
+        outbox_event_id,
         event_type,
         payload
       )
         VALUES ($1, $2, $3, $4, $5, $6)
-        ON CONFLICT (event_id, endpoint_id)
+        ON CONFLICT (outbox_event_id, endpoint_id)
         DO NOTHING
     `,
     [
@@ -221,4 +221,49 @@ export async function createDeliveryRecords(
       JSON.stringify(event.payload),
     ],
   );
+}
+
+export async function claimPendingDeliveries(
+  outboxEventId: string,
+  workerId: string,
+) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("COMMIT");
+
+    const result = await client.query(
+      `
+        WITH candidates AS (
+          SELECT id
+          FROM webhook_deliveries
+          WHERE event_id = $1
+            AND status = 'PENDING'
+            AND queued_at IS NULL
+            AND (
+              queue_locked_at IS NULL OR queue_locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
+            )
+          ORDER BY created_at
+          FOR UPDATE SKIP LOCKED
+        ) 
+        UPDATE webhook_deliveries AS wd
+        SET 
+          queue_locked_at = NOW(),
+          queue_locked_by = $2
+        FROM candidates
+        WHERE wd.id = candidates.id
+        RETURNING wd.id
+      `,
+      [outboxEventId, workerId],
+    );
+
+    await client.query("COMMIT");
+
+    return result.rows;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }

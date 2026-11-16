@@ -1,0 +1,2 @@
+ALTER TABLE webhook_deliveries
+DROP CONSTRAINT webhook_deliveries_event_id_key;
