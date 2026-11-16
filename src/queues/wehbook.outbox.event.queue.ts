@@ -21,7 +21,7 @@ const webhookOutboxEventQueue = new Queue(
   },
 );
 
-type PendingOutboxEventJobData = {
+export type PendingOutboxEventJobData = {
   outboxEventId: string;
 };
 

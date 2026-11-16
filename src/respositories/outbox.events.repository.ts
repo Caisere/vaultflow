@@ -1,7 +1,13 @@
 import { PoolClient } from "pg";
-import { PendingOutboxEvent, RecordPublishAttemptType } from "../types";
+import {
+  ClaimPublishedOutboxEventType,
+  PendingOutboxEvent,
+  RecordPublishAttemptType,
+  WebhookEndpoints,
+} from "../types";
 import { pool } from "../lib/db";
 import { env } from "../config/env";
+import { AppError } from "../lib/appError";
 
 export const MAX_PUBLISH_ATTEMPT = env.outbox_maximum_publish_attempt;
 
@@ -147,4 +153,117 @@ export async function scheduleEventRetry(
         AND locked_by = $4`,
     [retryDelay, errorMessage, eventId, publisherId],
   );
+}
+
+export async function claimPublishedOutboxEvent(
+  outboxEventId: string,
+): Promise<ClaimPublishedOutboxEventType | null> {
+  const result = await pool.query<ClaimPublishedOutboxEventType>(
+    `
+      SELECT id, merchant_id, transaction.id, event_type, payload
+      FROM outbox_events
+      WHERE id = $1
+        AND status = 'PUBLISHED'
+    `,
+    [outboxEventId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function getSubscribedEndpoints(
+  merchantId: string,
+  eventType: string,
+): Promise<WebhookEndpoints[]> {
+  const result = await pool.query<WebhookEndpoints>(
+    `
+      SELECT 
+        we.id
+        ws.merchant_id
+      FROM webhook_endpoints AS we
+      INNER JOIN webhook_subscriptions AS ws 
+        ON ws.webhook_endpoints.id = we.id 
+      WHERE we.merchant_id = $1
+        AND we.status = 'ACTIVE'
+        AND ws.event_type = $2
+    `,
+    [merchantId, eventType],
+  );
+
+  return result.rows;
+}
+
+export async function createDeliveryRecords(
+  event: ClaimPublishedOutboxEventType,
+  endpoint: WebhookEndpoints,
+  client: PoolClient,
+) {
+  await client.query(
+    `
+      INSERT INTO webhook_deliveries (
+        merchant_id,
+        endpoint_id,
+        transaction_id,
+        outbox_event_id,
+        event_type,
+        payload
+      )
+        VALUES ($1, $2, $3, $4, $5, $6)
+        ON CONFLICT (outbox_event_id, endpoint_id)
+        DO NOTHING
+    `,
+    [
+      event.merchant_id,
+      endpoint.id,
+      event.transaction_id,
+      event.id,
+      event.event_type,
+      JSON.stringify(event.payload),
+    ],
+  );
+}
+
+export async function claimPendingDeliveries(
+  outboxEventId: string,
+  workerId: string,
+) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("COMMIT");
+
+    const result = await client.query(
+      `
+        WITH candidates AS (
+          SELECT id
+          FROM webhook_deliveries
+          WHERE event_id = $1
+            AND status = 'PENDING'
+            AND queued_at IS NULL
+            AND (
+              queue_locked_at IS NULL OR queue_locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
+            )
+          ORDER BY created_at
+          FOR UPDATE SKIP LOCKED
+        ) 
+        UPDATE webhook_deliveries AS wd
+        SET 
+          queue_locked_at = NOW(),
+          queue_locked_by = $2
+        FROM candidates
+        WHERE wd.id = candidates.id
+        RETURNING wd.id
+      `,
+      [outboxEventId, workerId],
+    );
+
+    await client.query("COMMIT");
+
+    return result.rows;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }

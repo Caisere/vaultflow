@@ -256,3 +256,16 @@ export type RecordPublishAttemptType = Pick<
   PendingOutboxEvent,
   "attempts" | "retry_count"
 >;
+
+export type ClaimPublishedOutboxEventType = Pick<
+  PendingOutboxEvent,
+  "id" | "event_type" | "payload"
+> & {
+  transaction_id: string;
+  merchant_id: string;
+};
+
+export type WebhookEndpoints = Pick<
+  ClaimPublishedOutboxEventType,
+  "id" | "merchant_id"
+>;
