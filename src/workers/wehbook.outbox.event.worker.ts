@@ -4,6 +4,7 @@ import { bullmqConnection } from "../lib/bullmq-connection";
 import { logger } from "../lib/logger";
 import { PendingOutboxEventJobData } from "../queues/wehbook.outbox.event.queue";
 import {
+  claimPendingDeliveries,
   claimPublishedOutboxEvent,
   createDeliveryRecords,
   getSubscribedEndpoints,
@@ -61,6 +62,8 @@ const processOutboxEventsWorker = new Worker(
     } finally {
       client.release();
     }
+
+    const deliveries = await claimPendingDeliveries(outboxEventId, workerId);
 
     
   },

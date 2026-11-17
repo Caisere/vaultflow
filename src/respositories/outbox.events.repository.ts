@@ -1,6 +1,7 @@
 import { PoolClient } from "pg";
 import {
   ClaimPublishedOutboxEventType,
+  Delivery,
   PendingOutboxEvent,
   RecordPublishAttemptType,
   WebhookEndpoints,
@@ -160,7 +161,7 @@ export async function claimPublishedOutboxEvent(
 ): Promise<ClaimPublishedOutboxEventType | null> {
   const result = await pool.query<ClaimPublishedOutboxEventType>(
     `
-      SELECT id, merchant_id, transaction.id, event_type, payload
+      SELECT id, merchant_id, transaction_id, event_type, payload
       FROM outbox_events
       WHERE id = $1
         AND status = 'PUBLISHED'
@@ -178,7 +179,7 @@ export async function getSubscribedEndpoints(
   const result = await pool.query<WebhookEndpoints>(
     `
       SELECT 
-        we.id
+        we.id,
         ws.merchant_id
       FROM webhook_endpoints AS we
       INNER JOIN webhook_subscriptions AS ws 
@@ -208,9 +209,9 @@ export async function createDeliveryRecords(
         event_type,
         payload
       )
-        VALUES ($1, $2, $3, $4, $5, $6)
-        ON CONFLICT (outbox_event_id, endpoint_id)
-        DO NOTHING
+      VALUES ($1, $2, $3, $4, $5, $6)
+      ON CONFLICT (outbox_event_id, endpoint_id)
+      DO NOTHING
     `,
     [
       event.merchant_id,
@@ -226,7 +227,7 @@ export async function createDeliveryRecords(
 export async function claimPendingDeliveries(
   outboxEventId: string,
   workerId: string,
-) {
+): Promise<Delivery[]> {
   const client = await pool.connect();
 
   try {
@@ -237,7 +238,7 @@ export async function claimPendingDeliveries(
         WITH candidates AS (
           SELECT id
           FROM webhook_deliveries
-          WHERE event_id = $1
+          WHERE outbox_event_id = $1
             AND status = 'PENDING'
             AND queued_at IS NULL
             AND (

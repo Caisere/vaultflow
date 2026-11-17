@@ -269,3 +269,7 @@ export type WebhookEndpoints = Pick<
   ClaimPublishedOutboxEventType,
   "id" | "merchant_id"
 >;
+
+export type Delivery = {
+  id: string;
+};
