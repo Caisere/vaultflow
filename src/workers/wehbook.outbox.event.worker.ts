@@ -12,6 +12,7 @@ import {
 import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
 import { randomUUID } from "node:crypto";
+import { enqueueDeliveries } from "../queues/webhook.deliveries.queue";
 
 const workerId = `webhook-outbox-worker-${randomUUID()}`;
 
@@ -65,7 +66,7 @@ const processOutboxEventsWorker = new Worker(
 
     const deliveries = await claimPendingDeliveries(outboxEventId, workerId);
 
-    
+    await enqueueDeliveries(deliveries, workerId);
   },
   { connection: bullmqConnection, concurrency: 5 },
 );

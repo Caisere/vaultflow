@@ -14,7 +14,11 @@ export const bgJobConstants = {
     TRANSACTION_RISK_CHECK_JOB_NAME: "transaction-risk-check-job",
   },
   webhookOutboxEvent: {
-    WEBHOOK_OUTBOX_EVENT_QUEUE_NAME: "webhook_outbox_event_queue",
-    WEBHOOK_OUTBOX_EVENT_JOB_NAME: "webhook_outbox_even_job",
+    WEBHOOK_OUTBOX_EVENT_QUEUE_NAME: "webhook-outbox-event-queue",
+    WEBHOOK_OUTBOX_EVENT_JOB_NAME: "webhook-outbox-even-job",
+  },
+  webhookDelivery: {
+    WEBHOOK_DELIVERY_QUEUE_NAME: "webhook-delivery-queue",
+    WEHBOOK_DELIVERY_JOB_NAME: "webhook-delivery-job",
   },
 } as const;

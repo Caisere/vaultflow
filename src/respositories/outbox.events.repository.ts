@@ -268,3 +268,61 @@ export async function claimPendingDeliveries(
     client.release();
   }
 }
+
+export async function updateDeliveryQueueAttempt(
+  deliveryId: string,
+  workerId: string,
+): Promise<number | null> {
+  const result = await pool.query(
+    `
+      UPDATE webhook_deliveries
+      SET 
+        queue_attempts = queue_attempts + 1
+      WHERE id = $1
+        AND queue_locked_by = $2
+        AND queue_locked_at IS NULL
+      RETURNING id
+    `,
+    [deliveryId, workerId],
+  );
+
+  return result.rowCount;
+}
+
+export async function updateDeliveryQueueError(
+  message: string,
+  deliveryId: string,
+  workerId: string,
+): Promise<void> {
+  await pool.query(
+    `
+      UPDATE webhook_deliveries
+      SET 
+        queue_last_error = $1,
+        queue_locked_at = NULL,
+        queue_locked_by = NULL
+      WHERE id = $2
+        AND queue_locked_by = $3
+    `,
+    [message, deliveryId, workerId],
+  );
+}
+
+export async function confirmDeliveryJobQueued(
+  deliveryId: string,
+  workerId: string,
+): Promise<void> {
+  await pool.query(
+    `
+      UPDATE webhook_deliveries
+      SET 
+        queued_at = NOW(),
+        queue_locked_at = NULL,
+        queue_locked_by = NULL,
+        queue_last_error= NULL
+      WHERE id = $1
+        AND queue_locked_by = $2
+    `,
+    [deliveryId, workerId],
+  );
+}

@@ -1,0 +1,63 @@
+import { Queue } from "bullmq";
+import { bgJobConstants } from "../constants/background-job-names";
+import { bullmqConnection } from "../lib/bullmq-connection";
+import { Delivery } from "../types";
+import {
+  confirmDeliveryJobQueued,
+  updateDeliveryQueueAttempt,
+  updateDeliveryQueueError,
+} from "../respositories/outbox.events.repository";
+import { AppError } from "../lib/appError";
+
+const webhookDeliveryQueue = new Queue(
+  bgJobConstants.webhookDelivery.WEBHOOK_DELIVERY_QUEUE_NAME,
+  {
+    connection: bullmqConnection,
+  },
+);
+
+export async function enqueueDeliveries(
+  deliveries: Delivery[],
+  workerId: string,
+) {
+  for (const delivery of deliveries) {
+    const attemptResult = await updateDeliveryQueueAttempt(
+      delivery.id,
+      workerId,
+    );
+
+    if (attemptResult === 0) {
+      continue;
+    }
+
+    try {
+      await webhookDeliveryQueue.add(
+        bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME,
+        {
+          deliveryId: delivery.id,
+        },
+        {
+          jobId: `webhook-delivery-${delivery.id}`,
+          attempts: 5,
+          backoff: {
+            type: "exponential",
+            delay: 2000,
+          },
+          removeOnFail: false,
+          removeOnComplete: true,
+        },
+      );
+    } catch (error) {
+      const message =
+        error instanceof AppError ? error.message : "Unknown queue error";
+
+      //record the error
+      await updateDeliveryQueueError(message, delivery.id, workerId);
+
+      throw error;
+    }
+
+    // redis acceppted the job, update the queued_at field
+    await confirmDeliveryJobQueued(delivery.id, workerId);
+  }
+}
