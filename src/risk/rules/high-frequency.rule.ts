@@ -1,4 +1,4 @@
-import { tr } from "zod/locales";
+
 import { highFrequencyDb } from "../../respositories/risk.rules.repository";
 import { HighFrequencyConfig, RiskRuleEvaluator } from "../risk.types";
 

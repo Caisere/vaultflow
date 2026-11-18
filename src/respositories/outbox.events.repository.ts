@@ -8,7 +8,7 @@ import {
 } from "../types";
 import { pool } from "../lib/db";
 import { env } from "../config/env";
-import { AppError } from "../lib/appError";
+
 
 export const MAX_PUBLISH_ATTEMPT = env.outbox_maximum_publish_attempt;
 
