@@ -3,7 +3,8 @@ import { pool } from "../lib/db";
 import {
   generateInvitationToken,
   generateMerchantSlug,
-  hashToken,
+  hashSecret,
+  // hashToken,
   isDuplicateMembershipError,
   isDuplicateSlugError,
   normalizedEmail,
@@ -117,7 +118,7 @@ export async function acceptInvitation(
   userId: string,
   token: string,
 ): Promise<void> {
-  const tokenHash = hashToken(token);
+  const tokenHash = hashSecret(token);
 
   const client = await pool.connect();
 

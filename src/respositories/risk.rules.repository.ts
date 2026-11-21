@@ -1,9 +1,7 @@
-import z from "zod";
 import { pool } from "../lib/db";
 import { RiskRule } from "../risk/risk.types";
 import { EvaluateTransactionRiskResult } from "../types";
 import { PoolClient } from "pg";
-import { logger } from "../lib/logger";
 
 export async function highFrequencyDb(
   merchantId: string,
