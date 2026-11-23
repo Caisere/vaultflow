@@ -64,11 +64,11 @@ export async function getWebhookDeliveryEndpointDetails(
     `
       SELECT
         we.url AS endpoint_url,
-        we.secret_encrypted,
+        we.secret_encrypted AS secret,
         wd.payload,
         wd.event_id
       FROM webhook_deliveries AS wd
-      INNER JOIN webhook_endpoints as we 
+      INNER JOIN webhook_endpoints AS we 
         ON we.id = wd.endpoint_id
       WHERE wd.id = $1
         AND wd.locked_by = $2

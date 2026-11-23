@@ -280,7 +280,7 @@ export type IncrementDeliveryAttemptType = {
 
 export type WebhookDeliveryEndpointDetails = {
   endpoint_url: string;
-  secret_encrypted: string;
+  secret: string;
   payload: string;
   event_id: string;
 };
