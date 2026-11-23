@@ -1,0 +1,81 @@
+import { pool } from "../lib/db";
+import {
+  Delivery,
+  IncrementDeliveryAttemptType,
+  WebhookDeliveryEndpointDetails,
+} from "../types";
+
+// claim webhook delivery
+export async function claimWebhookDelivery(
+  workerId: string,
+  deliveryId: string,
+): Promise<Delivery | null> {
+  const result = await pool.query<Delivery>(
+    `
+      UPDATE webhook_deliveries
+      SET 
+        status = 'PROCESSING',
+        locked_at = CURRENT_TIMESTAMP,
+        locked_by = $2
+      WHERE id = $1
+      AND (
+        status = 'PENDING'
+        OR (
+          status = 'PROCESSING AND locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
+        )
+      )
+      AND (
+        next_attempt_at IS NULL OR next_attempt_at <= CURRENT_TIMESTAMP
+      )
+      RETURNING id
+    `,
+    [deliveryId, workerId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+export async function incrementDeliveryAttempt(
+  deliveryId: string,
+  workerId: string,
+): Promise<IncrementDeliveryAttemptType | null> {
+  const result = await pool.query<IncrementDeliveryAttemptType>(
+    `
+      UPDATE webhook_deliveries
+      SET
+        attempt_count = attempt_count + 1
+      WHERE id = $1
+        AND locked_by = $2
+        AND status = 'PROCESSING'
+      RETURNING id
+    `,
+    [deliveryId, workerId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+// get webhook-endpoint details for the delivery
+export async function getWebhookDeliveryEndpointDetails(
+  deliveryId: string,
+  workerId: string,
+): Promise<WebhookDeliveryEndpointDetails | null> {
+  const result = await pool.query<WebhookDeliveryEndpointDetails>(
+    `
+      SELECT
+        we.url AS endpoint_url,
+        we.secret_encrypted AS secret,
+        wd.payload,
+        wd.event_id
+      FROM webhook_deliveries AS wd
+      INNER JOIN webhook_endpoints AS we 
+        ON we.id = wd.endpoint_id
+      WHERE wd.id = $1
+        AND wd.locked_by = $2
+        AND wd.status = 'PROCESSING'
+    `,
+    [deliveryId, workerId],
+  );
+
+  return result.rows[0] ?? null;
+}

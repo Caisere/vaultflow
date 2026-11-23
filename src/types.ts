@@ -273,3 +273,14 @@ export type WebhookEndpoints = Pick<
 export type Delivery = {
   id: string;
 };
+
+export type IncrementDeliveryAttemptType = {
+  attempt_count: number;
+};
+
+export type WebhookDeliveryEndpointDetails = {
+  endpoint_url: string;
+  secret: string;
+  payload: string;
+  event_id: string;
+};
