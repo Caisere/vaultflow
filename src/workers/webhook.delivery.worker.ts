@@ -6,6 +6,7 @@ import { logger } from "../lib/logger";
 import { EnqueueDeliveriesJobDataType } from "../queues/webhook.deliveries.queue";
 import {
   claimWebhookDelivery,
+  getWebhookDeliveryEndpointDetails,
   incrementDeliveryAttempt,
 } from "../respositories/webhook.deliveries.repository";
 
@@ -35,6 +36,13 @@ const webhookDeliveryWorker = new Worker(
     const attempt = await incrementDeliveryAttempt(deliveryId, workerId);
 
     if (!attempt) return;
+
+    const endpointDetails = await getWebhookDeliveryEndpointDetails(
+      deliveryId,
+      workerId,
+    );
+
+    if (!endpointDetails) return;
   },
   {
     connection: bullmqConnection,

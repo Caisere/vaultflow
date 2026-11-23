@@ -1,12 +1,16 @@
 import { pool } from "../lib/db";
-import { Delivery, IncrementDeliveryAttemptType } from "../types";
+import {
+  Delivery,
+  IncrementDeliveryAttemptType,
+  WebhookDeliveryEndpointDetails,
+} from "../types";
 
 // claim webhook delivery
 export async function claimWebhookDelivery(
   workerId: string,
   deliveryId: string,
 ): Promise<Delivery | null> {
-  const result = await pool.query(
+  const result = await pool.query<Delivery>(
     `
       UPDATE webhook_deliveries
       SET 
@@ -35,7 +39,7 @@ export async function incrementDeliveryAttempt(
   deliveryId: string,
   workerId: string,
 ): Promise<IncrementDeliveryAttemptType | null> {
-  const result = await pool.query(
+  const result = await pool.query<IncrementDeliveryAttemptType>(
     `
       UPDATE webhook_deliveries
       SET
@@ -44,6 +48,31 @@ export async function incrementDeliveryAttempt(
         AND locked_by = $2
         AND status = 'PROCESSING'
       RETURNING id
+    `,
+    [deliveryId, workerId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
+// get webhook-endpoint details for the delivery
+export async function getWebhookDeliveryEndpointDetails(
+  deliveryId: string,
+  workerId: string,
+): Promise<WebhookDeliveryEndpointDetails | null> {
+  const result = await pool.query<WebhookDeliveryEndpointDetails>(
+    `
+      SELECT
+        we.url AS endpoint_url,
+        we.secret_encrypted,
+        wd.payload,
+        wd.event_id
+      FROM webhook_deliveries AS wd
+      INNER JOIN webhook_endpoints as we 
+        ON we.id = wd.endpoint_id
+      WHERE wd.id = $1
+        AND wd.locked_by = $2
+        AND wd.status = 'PROCESSING'
     `,
     [deliveryId, workerId],
   );

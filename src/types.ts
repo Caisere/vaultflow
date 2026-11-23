@@ -277,3 +277,10 @@ export type Delivery = {
 export type IncrementDeliveryAttemptType = {
   attempt_count: number;
 };
+
+export type WebhookDeliveryEndpointDetails = {
+  endpoint_url: string;
+  secret_encrypted: string;
+  payload: string;
+  event_id: string;
+};
