@@ -1,12 +1,19 @@
 import { Job, Worker } from "bullmq";
+import { randomUUID } from "node:crypto";
 import { bgJobConstants } from "../constants/background-job-names";
 import { bullmqConnection } from "../lib/bullmq-connection";
 import { logger } from "../lib/logger";
 import { EnqueueDeliveriesJobDataType } from "../queues/webhook.deliveries.queue";
+import {
+  claimWebhookDelivery,
+  incrementDeliveryAttempt,
+} from "../respositories/webhook.deliveries.repository";
 
 logger.info(
   `${bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME} worker started`,
 );
+
+const workerId = `webhook-delivery-worker-${randomUUID()}`;
 
 const webhookDeliveryWorker = new Worker(
   bgJobConstants.merchantsJob.INVITATION_EMAIL_QUEUE_NAME,
@@ -17,7 +24,17 @@ const webhookDeliveryWorker = new Worker(
 
     const { deliveryId } = job.data;
 
-    
+    // claim the delivery
+    const claimed = await claimWebhookDelivery(workerId, deliveryId);
+
+    if (!claimed) {
+      return;
+    }
+
+    // record http record attempt
+    const attempt = await incrementDeliveryAttempt(deliveryId, workerId);
+
+    if (!attempt) return;
   },
   {
     connection: bullmqConnection,
