@@ -319,7 +319,7 @@ export async function confirmDeliveryJobQueued(
         queued_at = NOW(),
         queue_locked_at = NULL,
         queue_locked_by = NULL,
-        queue_last_error= NULL
+        queue_last_error = NULL
       WHERE id = $1
         AND queue_locked_by = $2
     `,

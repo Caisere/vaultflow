@@ -44,7 +44,10 @@ export async function enqueueDeliveries(
             delay: 2000,
           },
           removeOnFail: false,
-          removeOnComplete: true,
+          removeOnComplete: {
+            age: 24 * 60 * 60,
+            count: 10000,
+          },
         },
       );
     } catch (error) {
