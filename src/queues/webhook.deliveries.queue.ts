@@ -16,6 +16,10 @@ const webhookDeliveryQueue = new Queue(
   },
 );
 
+export type EnqueueDeliveriesJobDataType = {
+  deliveryId: string;
+};
+
 export async function enqueueDeliveries(
   deliveries: Delivery[],
   workerId: string,
@@ -30,11 +34,15 @@ export async function enqueueDeliveries(
       continue;
     }
 
+    const jobData: EnqueueDeliveriesJobDataType = {
+      deliveryId: delivery.id,
+    };
+
     try {
       await webhookDeliveryQueue.add(
         bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME,
         {
-          deliveryId: delivery.id,
+          jobData,
         },
         {
           jobId: `webhook-delivery-${delivery.id}`,
