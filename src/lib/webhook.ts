@@ -1,0 +1,59 @@
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+} from "node:crypto";
+import { env } from "../config/env";
+
+const algorithm = "aes-256-gcm";
+
+const encryptionKey = Buffer.from(env.webhook_encryption_key, "hex");
+
+export function excryptSecret(secret: string): string {
+  const iv = randomBytes(12);
+
+  const cipher = createCipheriv(algorithm, encryptionKey, iv);
+
+  const encrypted = Buffer.concat([
+    cipher.update(secret, "utf8"),
+    cipher.final(),
+  ]);
+
+  const authTag = cipher.getAuthTag();
+
+  return [
+    iv.toString("hex"),
+    authTag.toString("hex"),
+    encrypted.toString("hex"),
+  ].join(":");
+}
+
+export function decryptSecret(encryptedString: string): string {
+  const [ivHex, authTagHex, encryptedHex] = encryptedString.split(":");
+
+  const iv = Buffer.from(ivHex, "hex");
+  const authTag = Buffer.from(authTagHex, "hex");
+  const encrypted = Buffer.from(encryptedHex, "hex");
+
+  const decipher = createDecipheriv(algorithm, encryptionKey, iv);
+
+  decipher.setAuthTag(authTag);
+
+  const decrypted = Buffer.concat([
+    decipher.update(encrypted),
+    decipher.final(),
+  ]);
+
+  return decrypted.toString("utf8");
+}
+
+export function generateWebhookSignature(
+  payload: string,
+  secret: string,
+  timeStamp: string,
+): string {
+  const signedPayload = `${timeStamp}.${payload}`;
+
+  return createHmac("sha256", secret).update(signedPayload).digest("hex");
+}

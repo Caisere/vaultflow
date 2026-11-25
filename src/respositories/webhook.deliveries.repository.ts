@@ -79,3 +79,29 @@ export async function getWebhookDeliveryEndpointDetails(
 
   return result.rows[0] ?? null;
 }
+
+export async function markDeliveryAsSuccess(
+  deliveryId: string,
+  workerId: string,
+  responseBody: string,
+): Promise<boolean> {
+  const result = await pool.query(
+    `
+      UPDATE webhook_deliveries
+      SET 
+        status = 'SUCCESS',
+        last_response = $3,
+        updated_at = NOW(),
+        last_error = NULL,
+        locked_by = NULL,
+        locked_at = NULL
+      WHERE id = $1
+        AND status = 'PROCESSING'
+        AND locked_by = $2
+      RETURNING id
+    `,
+    [deliveryId, workerId, responseBody],
+  );
+
+  return result.rowCount === 1;
+}
