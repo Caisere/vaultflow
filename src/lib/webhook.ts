@@ -57,3 +57,8 @@ export function generateWebhookSignature(
 
   return createHmac("sha256", secret).update(signedPayload).digest("hex");
 }
+
+// if status code is 408 - timeout, or 429 - rate-limiting or 500 - endpointUrl server error
+export function isRetryableStatus(statusCode: number): boolean {
+  return statusCode === 408 || statusCode === 429 || statusCode >= 500;
+}

@@ -51,5 +51,8 @@ export const env = {
   outbox_maximum_publish_attempt: Number(
     checkRequiredEnvVariable("OUTBOX_MAXIMUM_PUBLISH_ATTEMPT"),
   ),
+  max_delivery_attempt: Number(
+    checkRequiredEnvVariable("MAXIMUM_DELIVERY_ATTEMPT=5"),
+  ),
   webhook_encryption_key: checkRequiredEnvVariable("WEBHOOK_ENCRYPTION_KEY"),
 } as const;

@@ -105,3 +105,30 @@ export async function markDeliveryAsSuccess(
 
   return result.rowCount === 1;
 }
+
+export async function markDeliveryAsFailed(
+  deliveryId: string,
+  workerId: string,
+  errorMessage: string,
+  responseBody: string,
+): Promise<boolean> {
+  const result = await pool.query(
+    `
+      UPDATE webhook_deliveries
+      SET 
+        status = 'FAILED',
+        last_response = $3,
+        last_error = $4,
+        updated_at = NOW(),
+        locked_by = NULL,
+        locked_at = NULL
+      WHERE id = $1
+        AND status = 'PROCESSING'
+        AND locked_by = $2
+      RETURNING id
+    `,
+    [deliveryId, workerId, responseBody, errorMessage],
+  );
+
+  return result.rowCount === 1;
+}
