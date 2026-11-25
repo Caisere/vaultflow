@@ -79,3 +79,4 @@ export async function getWebhookDeliveryEndpointDetails(
 
   return result.rows[0] ?? null;
 }
+

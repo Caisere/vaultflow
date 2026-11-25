@@ -43,6 +43,8 @@ const webhookDeliveryWorker = new Worker(
     );
 
     if (!endpointDetails) return;
+
+    
   },
   {
     connection: bullmqConnection,
