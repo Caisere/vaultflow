@@ -1,4 +1,9 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+} from "node:crypto";
 import { env } from "../config/env";
 
 const algorithm = "aes-256-gcm";
@@ -41,4 +46,14 @@ export function decryptSecret(encryptedString: string): string {
   ]);
 
   return decrypted.toString("utf8");
+}
+
+export function generateWebhookSignature(
+  payload: string,
+  secret: string,
+  timeStamp: string,
+): string {
+  const signedPayload = `${timeStamp}.${payload}`;
+
+  return createHmac("sha256", secret).update(signedPayload).digest("hex");
 }
