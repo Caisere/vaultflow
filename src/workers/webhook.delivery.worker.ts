@@ -8,9 +8,11 @@ import {
   claimWebhookDelivery,
   getWebhookDeliveryEndpointDetails,
   incrementDeliveryAttempt,
+  markDeliveryAsSuccess,
 } from "../respositories/webhook.deliveries.repository";
 import { decryptSecret } from "../lib/webhook";
 import { sendWebhook } from "../services/webhook.services";
+import { AppError } from "../lib/appError";
 
 logger.info(
   `${bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME} worker started`,
@@ -52,7 +54,19 @@ const webhookDeliveryWorker = new Worker(
       successful,
     } = await sendWebhook(endpointDetails);
 
-    
+    if (successful) {
+      const markedSuccessful = await markDeliveryAsSuccess(
+        deliveryId,
+        workerId,
+        responseBody,
+      );
+
+      if (!markedSuccessful) {
+        throw new AppError(500, "Lost ownership of webhook delivery");
+      }
+
+      return;
+    }
   },
   {
     connection: bullmqConnection,
