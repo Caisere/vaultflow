@@ -10,8 +10,13 @@ import {
   incrementDeliveryAttempt,
   markDeliveryAsFailed,
   markDeliveryAsSuccess,
+  scheduleDeliveryRetry,
 } from "../respositories/webhook.deliveries.repository";
-import { decryptSecret, isRetryableStatus } from "../lib/webhook";
+import {
+  calculateRetryDelay,
+  decryptSecret,
+  isRetryableStatus,
+} from "../lib/webhook";
 import { sendWebhook } from "../services/webhook.services";
 import { AppError } from "../lib/appError";
 import { env } from "../config/env";
@@ -40,7 +45,11 @@ const webhookDeliveryWorker = new Worker(
     }
 
     // record http record attempt
-    const attempt = await incrementDeliveryAttempt(deliveryId, workerId);
+    const attempt = await incrementDeliveryAttempt(
+      deliveryId,
+      workerId,
+      MAXIMUM_DELIVERY_ATTEMPTS,
+    );
 
     if (!attempt) return;
 
@@ -93,6 +102,20 @@ const webhookDeliveryWorker = new Worker(
         throw new AppError(500, "Could not mark delivery as failed");
       }
     }
+
+    const retryDelay = calculateRetryDelay(attempt.attempt_count);
+
+    const scheduled = await scheduleDeliveryRetry(
+      deliveryId,
+      workerId,
+      retryDelay,
+      errorMessage,
+      result!.body,
+    );
+
+    if (!scheduled) {
+      throw new AppError(500, "Could not schedule delivery retry");
+    }
   },
   {
     connection: bullmqConnection,
@@ -110,5 +133,12 @@ webhookDeliveryWorker.on("failed", (job, error) => {
   logger.error(
     { err: error, jobId: job?.id },
     `${bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME} job failed`,
+  );
+});
+
+webhookDeliveryWorker.on("error", (error) => {
+  logger.error(
+    { err: error },
+    `${bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME} job error`,
   );
 });

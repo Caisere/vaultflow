@@ -62,3 +62,18 @@ export function generateWebhookSignature(
 export function isRetryableStatus(statusCode: number): boolean {
   return statusCode === 408 || statusCode === 429 || statusCode >= 500;
 }
+
+export function calculateRetryDelay(attemptCount: number): number {
+  const initialDelay = 2_000;
+  const maxDelay = 5 * 60 * 1_000;
+
+  const exponentialDelay = Math.min(
+    initialDelay * 2 ** (attemptCount - 1),
+    maxDelay,
+  );
+
+  // 20% of the exponential add up for the dealay
+  const jitter = Math.random() * exponentialDelay * 0.2;
+
+  return Math.round(exponentialDelay + jitter);
+}

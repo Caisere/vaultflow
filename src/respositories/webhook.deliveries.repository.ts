@@ -38,6 +38,7 @@ export async function claimWebhookDelivery(
 export async function incrementDeliveryAttempt(
   deliveryId: string,
   workerId: string,
+  maxDeliveryCount: number,
 ): Promise<IncrementDeliveryAttemptType | null> {
   const result = await pool.query<IncrementDeliveryAttemptType>(
     `
@@ -47,9 +48,10 @@ export async function incrementDeliveryAttempt(
       WHERE id = $1
         AND locked_by = $2
         AND status = 'PROCESSING'
+        AND attempt_count < $3
       RETURNING id
     `,
-    [deliveryId, workerId],
+    [deliveryId, workerId, maxDeliveryCount],
   );
 
   return result.rows[0] ?? null;
@@ -128,6 +130,35 @@ export async function markDeliveryAsFailed(
       RETURNING id
     `,
     [deliveryId, workerId, responseBody, errorMessage],
+  );
+
+  return result.rowCount === 1;
+}
+
+export async function scheduleDeliveryRetry(
+  deliveryId: string,
+  workerId: string,
+  retryDelay: number,
+  error: string,
+  responseBody: string,
+) {
+  const result = await pool.query(
+    `
+      UPDATE webhook_deliveries
+      SET 
+        status = 'PENDING',
+        next_attempt_at = CURRENT_TIMESTAMP + ($3 * INTERVAL '1 millisecond'),
+        last_response = $4,
+        last_error = $5,
+        updated_at =  CURRENT_TIMESTAMP,
+        locked_by = NULL,
+        locked_at = NULL
+      WHERE id = $1
+        AND status = 'PROCESSING'
+        AND locked_by = $2
+      RETURNING id
+    `,
+    [deliveryId, workerId, retryDelay, responseBody, error],
   );
 
   return result.rowCount === 1;
