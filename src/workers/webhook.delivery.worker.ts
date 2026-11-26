@@ -8,17 +8,25 @@ import {
   claimWebhookDelivery,
   getWebhookDeliveryEndpointDetails,
   incrementDeliveryAttempt,
+  markDeliveryAsFailed,
   markDeliveryAsSuccess,
+  scheduleDeliveryRetry,
 } from "../respositories/webhook.deliveries.repository";
-import { decryptSecret } from "../lib/webhook";
+import {
+  calculateRetryDelay,
+  decryptSecret,
+  isRetryableStatus,
+} from "../lib/webhook";
 import { sendWebhook } from "../services/webhook.services";
 import { AppError } from "../lib/appError";
+import { env } from "../config/env";
 
 logger.info(
   `${bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME} worker started`,
 );
 
 const workerId = `webhook-delivery-worker-${randomUUID()}`;
+const MAXIMUM_DELIVERY_ATTEMPTS = env.max_delivery_attempt;
 
 const webhookDeliveryWorker = new Worker(
   bgJobConstants.merchantsJob.INVITATION_EMAIL_QUEUE_NAME,
@@ -37,7 +45,11 @@ const webhookDeliveryWorker = new Worker(
     }
 
     // record http record attempt
-    const attempt = await incrementDeliveryAttempt(deliveryId, workerId);
+    const attempt = await incrementDeliveryAttempt(
+      deliveryId,
+      workerId,
+      MAXIMUM_DELIVERY_ATTEMPTS,
+    );
 
     if (!attempt) return;
 
@@ -48,17 +60,21 @@ const webhookDeliveryWorker = new Worker(
 
     if (!endpointDetails) return;
 
-    const {
-      statusCode,
-      body: responseBody,
-      successful,
-    } = await sendWebhook(endpointDetails);
+    let result: Awaited<ReturnType<typeof sendWebhook>> | null = null;
+    let networkError: string | null = null;
 
-    if (successful) {
+    try {
+      result = await sendWebhook(endpointDetails);
+    } catch (error) {
+      networkError =
+        error instanceof AppError ? error.message : "unknown network error";
+    }
+
+    if (result?.successful) {
       const markedSuccessful = await markDeliveryAsSuccess(
         deliveryId,
         workerId,
-        responseBody,
+        result.body,
       );
 
       if (!markedSuccessful) {
@@ -66,6 +82,39 @@ const webhookDeliveryWorker = new Worker(
       }
 
       return;
+    }
+
+    const errorMessage =
+      networkError ?? `Merchant endpoint returned HTTP ${result?.statusCode}`;
+
+    const retryable =
+      errorMessage !== null || isRetryableStatus(result!.statusCode);
+
+    if (!retryable || attempt.attempt_count >= MAXIMUM_DELIVERY_ATTEMPTS) {
+      const failed = await markDeliveryAsFailed(
+        deliveryId,
+        workerId,
+        errorMessage,
+        result!.body,
+      );
+
+      if (!failed) {
+        throw new AppError(500, "Could not mark delivery as failed");
+      }
+    }
+
+    const retryDelay = calculateRetryDelay(attempt.attempt_count);
+
+    const scheduled = await scheduleDeliveryRetry(
+      deliveryId,
+      workerId,
+      retryDelay,
+      errorMessage,
+      result!.body,
+    );
+
+    if (!scheduled) {
+      throw new AppError(500, "Could not schedule delivery retry");
     }
   },
   {
@@ -84,5 +133,12 @@ webhookDeliveryWorker.on("failed", (job, error) => {
   logger.error(
     { err: error, jobId: job?.id },
     `${bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME} job failed`,
+  );
+});
+
+webhookDeliveryWorker.on("error", (error) => {
+  logger.error(
+    { err: error },
+    `${bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME} job error`,
   );
 });
