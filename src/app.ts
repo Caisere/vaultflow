@@ -12,11 +12,39 @@ export function createApp() {
 
   app.use(cookieParser());
   app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
 
   // Scalar
   const doc = buildOpenApiDoc();
   app.get("/openapi.json", (_req, res) => res.json(doc));
-  app.use("/docs", apiReference({ url: "/openapi.json" }));
+  app.use(
+    "/docs",
+    apiReference({
+      url: "/openapi.json",
+      customFetch: (input, init) => {
+        const csrfMatch = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
+
+        const headers = new Headers(
+          input instanceof Request ? input.headers : undefined,
+        );
+        if (init?.headers) {
+          new Headers(init.headers).forEach((value, key) => {
+            headers.set(key, value);
+          });
+        }
+
+        if (csrfMatch) {
+          headers.set("x-csrf-token", decodeURIComponent(csrfMatch[1]));
+        }
+
+        return fetch(input, {
+          ...init,
+          headers,
+          credentials: "include",
+        });
+      },
+    }),
+  );
 
   // swagger
   app.use("/swagger-docs", swaggerUi.serve, swaggerUi.setup(doc));

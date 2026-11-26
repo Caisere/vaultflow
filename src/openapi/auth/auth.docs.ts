@@ -27,7 +27,7 @@ import {
 // ==============
 registry.registerPath({
   method: "post",
-  path: "api/v1/auth/register",
+  path: "/api/v1/auth/register",
   operationId: "register",
   tags: ["Auth"],
   summary: "Register prospective user",
@@ -61,7 +61,7 @@ registry.registerPath({
 // ==================
 registry.registerPath({
   method: "post",
-  path: "api/v1/auth/verify-email",
+  path: "/api/v1/auth/verify-email",
   operationId: "Verify Email",
   tags: ["Auth"],
   summary: "Verify newly register user email",
@@ -103,7 +103,7 @@ registry.registerPath({
 // =================
 registry.registerPath({
   method: "post",
-  path: "api/v1/auth/resend-code",
+  path: "/api/v1/auth/resend-code",
   tags: ["Auth"],
   operationId: "resend-verification code",
   summary: "Get new verification when verification code expired",
@@ -141,7 +141,7 @@ registry.registerPath({
 // ===========
 registry.registerPath({
   method: "post",
-  path: "api/v1/auth/login",
+  path: "/api/v1/auth/login",
   operationId: "login",
   tags: ["Auth"],
   summary: "Log in and start session",
@@ -190,7 +190,7 @@ registry.registerPath({
 // =============
 registry.registerPath({
   method: "post",
-  path: "api/v1/auth/refresh",
+  path: "/api/v1/auth/refresh",
   operationId: "refresh-session",
   tags: ["Auth"],
   security: [{ csrf_token: [] }],
@@ -230,7 +230,7 @@ registry.registerPath({
 // ======================
 registry.registerPath({
   method: "get",
-  path: "api/v1/auth/me",
+  path: "/api/v1/auth/me",
   operationId: "Current logged-in user",
   tags: ["Auth"],
   summary: "Retrieve the current logged-in user details",
@@ -258,7 +258,7 @@ registry.registerPath({
 // ======================
 registry.registerPath({
   method: "post",
-  path: "api/v1/auth/logout",
+  path: "/api/v1/auth/logout",
   operationId: "log current user out",
   tags: ["Auth"],
   summary: "Current user is logged out of the application",
