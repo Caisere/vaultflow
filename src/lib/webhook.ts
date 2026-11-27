@@ -5,6 +5,7 @@ import {
   randomBytes,
 } from "node:crypto";
 import { env } from "../config/env";
+import { AppError } from "./appError";
 
 const algorithm = "aes-256-gcm";
 
@@ -30,22 +31,39 @@ export function excryptSecret(secret: string): string {
 }
 
 export function decryptSecret(encryptedString: string): string {
-  const [ivHex, authTagHex, encryptedHex] = encryptedString.split(":");
+  const parts = encryptedString.split(":");
+
+  if (parts.length !== 3) {
+    throw new AppError(500, "Invalid encrypted payload format");
+  }
+  const [ivHex, authTagHex, encryptedHex] = parts;
 
   const iv = Buffer.from(ivHex, "hex");
   const authTag = Buffer.from(authTagHex, "hex");
   const encrypted = Buffer.from(encryptedHex, "hex");
 
-  const decipher = createDecipheriv(algorithm, encryptionKey, iv);
+  if (iv.length !== 12 || authTag.length !== 16) {
+    throw new AppError(500, "Invalid IV or AuthTag length");
+  }
 
-  decipher.setAuthTag(authTag);
+  try {
+    const decipher = createDecipheriv(algorithm, encryptionKey, iv);
 
-  const decrypted = Buffer.concat([
-    decipher.update(encrypted),
-    decipher.final(),
-  ]);
+    decipher.setAuthTag(authTag);
 
-  return decrypted.toString("utf8");
+    const decrypted = Buffer.concat([
+      decipher.update(encrypted),
+      decipher.final(),
+    ]);
+
+    return decrypted.toString("utf8");
+  } catch (error) {
+    const errorMessage =
+      error instanceof AppError
+        ? error.message
+        : "Unable to decrypt sensitive data";
+    throw new AppError(500, errorMessage);
+  }
 }
 
 export function generateWebhookSignature(
@@ -64,11 +82,12 @@ export function isRetryableStatus(statusCode: number): boolean {
 }
 
 export function calculateRetryDelay(attemptCount: number): number {
+  const attemptCountGuard = Math.max(1, attemptCount); // guard against 0 attempt count
   const initialDelay = 2_000;
   const maxDelay = 5 * 60 * 1_000;
 
   const exponentialDelay = Math.min(
-    initialDelay * 2 ** (attemptCount - 1),
+    initialDelay * 2 ** (attemptCountGuard - 1),
     maxDelay,
   );
 
