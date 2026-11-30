@@ -14,7 +14,6 @@ import {
 } from "../respositories/webhook.deliveries.repository";
 import {
   calculateRetryDelay,
-  decryptSecret,
   isRetryableStatus,
 } from "../lib/webhook";
 import { sendWebhook } from "../services/webhook.services";
