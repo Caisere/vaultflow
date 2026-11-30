@@ -1,4 +1,4 @@
-import express from "express";
+import express, { Request } from "express";
 import { errorHandler } from "./middlewares/error-handler";
 import { notFound } from "./middlewares/not-found";
 import { apiRouters } from "./routes";
@@ -21,13 +21,16 @@ export function createApp() {
     "/docs",
     apiReference({
       url: "/openapi.json",
-      customFetch: (input, init) => {
+      customFetch: (
+        input: string | URL | globalThis.Request,
+        init?: RequestInit,
+      ) => {
         const csrfMatch = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
 
         const headers = new Headers(
           input instanceof Request ? input.headers : undefined,
         );
-        
+
         if (init?.headers) {
           new Headers(init.headers).forEach((value, key) => {
             headers.set(key, value);
