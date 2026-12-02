@@ -1,3 +1,5 @@
+import { Job, JobState } from "bullmq";
+
 export type ApiResponse<T> = {
   success: boolean;
   message: string;
@@ -283,4 +285,16 @@ export type WebhookDeliveryEndpointDetails = {
   secret: string;
   payload: string;
   event_id: string;
+};
+
+export type RecoverableDeliveries = {
+  id: string;
+  status: string;
+};
+
+export type ClaimRecoverableDelivery = RecoverableDeliveries;
+
+export type ExistingDeliveryJob = {
+  job: Job;
+  state: JobState | "unknown"; // waiting, delayed, active, completed, (failed, job not exist): enqueue
 };

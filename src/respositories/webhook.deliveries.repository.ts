@@ -1,7 +1,9 @@
 import { pool } from "../lib/db";
 import {
+  ClaimRecoverableDelivery,
   Delivery,
   IncrementDeliveryAttemptType,
+  RecoverableDeliveries,
   WebhookDeliveryEndpointDetails,
 } from "../types";
 
@@ -162,4 +164,93 @@ export async function scheduleDeliveryRetry(
   );
 
   return result.rowCount === 1;
+}
+
+export async function getRecoverableDeliveries(): Promise<
+  RecoverableDeliveries[]
+> {
+  const result = await pool.query<RecoverableDeliveries>(
+    `
+      SELECT id, status
+      FROM webhook_deleveries
+      WHERE (
+        status = 'PENDING'
+        AND (
+          next_attempt_at IS NULL 
+          OR next_attempt_at <= CURRENT_TIMESTAMP
+        )
+      )
+        OR
+      (
+        status = 'PROCESSING'
+        AND locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
+      )
+      ORDER BY created_at
+      LIMIT 50
+    `,
+  );
+
+  return result.rows;
+}
+
+export async function claimRecoverableDeliveries(
+  schedulerId: string,
+): Promise<ClaimRecoverableDelivery[]> {
+  const result = await pool.query<ClaimRecoverableDelivery>(
+    `
+      WITH candidates AS (
+        SELECT id
+        FROM webhook_deliveries
+        WHERE (
+          status = 'PENDING'
+          AND (
+            next_attempt_at IS NULL
+            OR next_attempt_at <= CURRENT_TIMESTAMP
+          )
+        )
+        OR
+        (
+          status = 'PROCESSING'
+          AND locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
+        )
+        AND (
+          queue_locked_at IS NULL
+          OR queue_locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
+        )
+        ORDER BY created_at
+        LIMIT 50
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE webhook_deliveries AS wd
+      SET
+        status = 'PENDING',
+        locked_at = NULL,
+        locked_by = NULL,
+        queue_locked_by = $1,
+        queue_locked_at = CURRENT_TIMESTAMP
+      FROM candidates
+      WHERE wd.id = candidates.id
+      RETURNING wd.id, wd.status 
+    `,
+    [schedulerId],
+  );
+
+  return result.rows;
+}
+
+export async function releaseDeliveryLock(
+  deliveryId: string,
+  schedulerId: string,
+): Promise<void> {
+  await pool.query(
+    `
+      UPDATE webhook_deliveries
+      SET 
+        queue_locked_at = NULL,
+        queue_locked_by = NULL
+      WHERE id = $1
+        AND queue_locked_by = $2
+    `,
+    [deliveryId, schedulerId],
+  );
 }

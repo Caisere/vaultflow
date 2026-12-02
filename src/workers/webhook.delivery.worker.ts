@@ -28,7 +28,7 @@ const workerId = `webhook-delivery-worker-${randomUUID()}`;
 const MAXIMUM_DELIVERY_ATTEMPTS = env.max_delivery_attempt;
 
 const webhookDeliveryWorker = new Worker(
-  bgJobConstants.merchantsJob.INVITATION_EMAIL_QUEUE_NAME,
+  bgJobConstants.webhookDelivery.WEBHOOK_DELIVERY_QUEUE_NAME,
   async (job: Job<EnqueueDeliveriesJobDataType>) => {
     if (job.name !== bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME) {
       return;
