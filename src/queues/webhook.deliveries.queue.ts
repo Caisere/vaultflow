@@ -9,7 +9,7 @@ import {
 } from "../respositories/outbox.events.repository";
 import { AppError } from "../lib/appError";
 
-const webhookDeliveryQueue = new Queue(
+export const webhookDeliveryQueue = new Queue(
   bgJobConstants.webhookDelivery.WEBHOOK_DELIVERY_QUEUE_NAME,
   {
     connection: bullmqConnection,
