@@ -12,10 +12,7 @@ import {
   markDeliveryAsSuccess,
   scheduleDeliveryRetry,
 } from "../respositories/webhook.deliveries.repository";
-import {
-  calculateRetryDelay,
-  isRetryableStatus,
-} from "../lib/webhook";
+import { calculateRetryDelay, isRetryableStatus } from "../lib/webhook";
 import { sendWebhook } from "../services/webhook.services";
 import { AppError } from "../lib/appError";
 import { env } from "../config/env";
@@ -43,6 +40,13 @@ const webhookDeliveryWorker = new Worker(
       return;
     }
 
+    const endpointDetails = await getWebhookDeliveryEndpointDetails(
+      deliveryId,
+      workerId,
+    );
+
+    if (!endpointDetails) return;
+
     // record http record attempt
     const attempt = await incrementDeliveryAttempt(
       deliveryId,
@@ -51,13 +55,6 @@ const webhookDeliveryWorker = new Worker(
     );
 
     if (!attempt) return;
-
-    const endpointDetails = await getWebhookDeliveryEndpointDetails(
-      deliveryId,
-      workerId,
-    );
-
-    if (!endpointDetails) return;
 
     let result: Awaited<ReturnType<typeof sendWebhook>> | null = null;
     let networkError: string | null = null;

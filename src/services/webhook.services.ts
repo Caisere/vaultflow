@@ -55,7 +55,7 @@ export async function sendWebhook(
 export async function getExistingDeliveryJob(
   deliveryId: string,
 ): Promise<ExistingDeliveryJob | null> {
-  const jobId = `wobhook-delivery-${deliveryId}`;
+  const jobId = `webhook-delivery-${deliveryId}`;
 
   const job = await webhookDeliveryQueue.getJob(jobId);
 
@@ -88,7 +88,7 @@ export async function recoverDelivery(
       bgJobConstants.webhookDelivery.WEBHOOK_DELIVERY_QUEUE_NAME,
       { jobData },
       {
-        jobId: `webhook-delevery-${delivery.id}`,
+        jobId: `webhook-delivery-${delivery.id}`,
         attempts: 5,
         backoff: {
           type: "exponential",

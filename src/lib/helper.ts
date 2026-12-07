@@ -214,3 +214,25 @@ export function failedEventRetryDelay(eventAttempt: number) {
   const retryDelay = Math.min(1000 * 2 ** (eventAttempt - 1), 5 * 60 * 1000);
   return retryDelay;
 }
+
+// register shutdown
+export async function registerGracefulShutdown(
+  shutdownfn: () => Promise<void>,
+  isShuttingDown: boolean,
+) {
+  async function handleShutdown() {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+
+    try {
+      await shutdownfn();
+      process.exit(0);
+    } catch (error) {
+      console.error("Graceful shutdown failed:", error);
+      process.exit(1);
+    }
+  }
+
+  process.on("SIGTERM", () => void handleShutdown());
+  process.on("SIGINT", () => void handleShutdown());
+}

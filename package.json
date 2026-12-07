@@ -10,7 +10,8 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
-    "outbox:publisher": "tsx src/publishers/outbox.publisher.ts"
+    "outbox:publisher": "tsx src/publishers/outbox.publisher.ts",
+    "delivery:recovery:scheduler": "tsx src/publishers/delivery.recovery.scheduler.ts"
   },
   "keywords": [],
   "author": "",
