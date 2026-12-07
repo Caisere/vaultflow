@@ -1,15 +1,17 @@
+import { registerGracefulShutdown } from "../lib/helper";
 import { logger } from "../lib/logger";
 import { publishPendingOutboxEvents } from "../queues/wehbook.outbox.event.queue";
 
 let isPublishing = false;
+let isShuttingDown = false
 
 async function startOutboxPublisher() {
   // Run immediately on startup.
   await publishPendingOutboxEvents();
 
   // Then run every 3 seconds.
-  setInterval(async () => {
-    if (isPublishing) return;
+  const outboxInterval = setInterval(async () => {
+    if (isShuttingDown || isPublishing) return;
 
     isPublishing = true;
     try {
@@ -20,11 +22,15 @@ async function startOutboxPublisher() {
       isPublishing = false;
     }
   }, 3000);
+
+  registerGracefulShutdown(async () => {
+    clearInterval(outboxInterval);
+  }, isShuttingDown);
+
+  logger.info("outbox-publisher started");
 }
 
-startOutboxPublisher();
-
-logger.info("outbox-publisher started");
+void startOutboxPublisher();
 
 // setInterval(async () => {
 //   if (isPublishing) return;
