@@ -292,7 +292,9 @@ export type RecoverableDeliveries = {
   status: string;
 };
 
-export type ClaimRecoverableDelivery = RecoverableDeliveries;
+export type ClaimRecoverableDelivery = RecoverableDeliveries & {
+  recovery_attempts: number;
+};
 
 export type ExistingDeliveryJob = {
   job: Job;
@@ -302,12 +304,13 @@ export type ExistingDeliveryJob = {
 export type WebhookDeliveryStatus =
   | "PENDING"
   | "PROCESSING"
-  | "SUCCESS"
+  | "DELIVERED"
   | "FAILED"
-  | "FLAGGED";
+  | "FLAGGED"
+  | "REQUIRE_ATTENTION";
 
 export type DeliveryStatus = {
   id: string;
   status: WebhookDeliveryStatus;
-  locked_at: Date
+  locked_at: Date;
 };

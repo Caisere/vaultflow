@@ -1,3 +1,4 @@
+import { env } from "../config/env";
 import { decryptSecret, generateWebhookSignature } from "../lib/webhook";
 import {
   addWebhookDeliveryJob,
@@ -5,6 +6,8 @@ import {
 } from "../queues/webhook.deliveries.queue";
 import {
   getDeliveryStatus,
+  incrementRecoveryAttempt,
+  markRecoveryExhausted,
   releaseDeliveryLock,
 } from "../respositories/webhook.deliveries.repository";
 import {
@@ -78,7 +81,11 @@ async function canReenqueueDelivery(deliveryId: string): Promise<boolean> {
     return false;
   }
 
-  if (deliveryData.status === "SUCCESS" || deliveryData.status === "FAILED") {
+  if (
+    deliveryData.status === "DELIVERED" ||
+    deliveryData.status === "FAILED" ||
+    deliveryData.status === "REQUIRE_ATTENTION"
+  ) {
     return false;
   }
 
@@ -87,6 +94,29 @@ async function canReenqueueDelivery(deliveryId: string): Promise<boolean> {
     deliveryData.locked_at &&
     deliveryData.locked_at > new Date(Date.now() - 60_000)
   ) {
+    return false;
+  }
+
+  return true;
+}
+
+
+async function tryClaimRecoveryAttempt(
+  deliveryId: string,
+  schedulerId: string,
+): Promise<boolean> {
+  const incremented = await incrementRecoveryAttempt(
+    deliveryId,
+    schedulerId,
+    env.max_recovery_attempts,
+  );
+
+  if (!incremented) {
+    await markRecoveryExhausted(
+      deliveryId,
+      schedulerId,
+      "Maximum recovery attempts exhausted",
+    );
     return false;
   }
 
@@ -102,6 +132,11 @@ export async function recoverDelivery(
 
     if (!existing) {
       if (!(await canReenqueueDelivery(delivery.id))) {
+        return;
+      }
+
+      // Check & increment recovery_attempts right before enqueueing a missing job
+      if (!(await tryClaimRecoveryAttempt(delivery.id, schedulerId))) {
         return;
       }
 
@@ -122,9 +157,16 @@ export async function recoverDelivery(
           await existing.job.remove();
           return;
         }
+
+        if (!(await tryClaimRecoveryAttempt(delivery.id, schedulerId))) {
+          await existing.job.remove();
+          return;
+        }
+
         await existing.job.retry("failed", {
           resetAttemptsMade: true,
         });
+
         return;
 
       case "completed":
@@ -133,8 +175,16 @@ export async function recoverDelivery(
         if (!(await canReenqueueDelivery(delivery.id))) {
           return;
         }
+        
+        if (!(await tryClaimRecoveryAttempt(delivery.id, schedulerId))) {
+          await existing.job.remove();
+          return;
+        }
+
         await existing.job.remove();
+
         await addWebhookDeliveryJob(delivery.id);
+        
         return;
     }
   } finally {
