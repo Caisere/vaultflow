@@ -7,7 +7,6 @@ import {
   updateDeliveryQueueAttempt,
   updateDeliveryQueueError,
 } from "../respositories/outbox.events.repository";
-import { AppError } from "../lib/appError";
 
 export const webhookDeliveryQueue = new Queue(
   bgJobConstants.webhookDelivery.WEBHOOK_DELIVERY_QUEUE_NAME,
@@ -62,7 +61,7 @@ export async function enqueueDeliveries(
       await addWebhookDeliveryJob(delivery.id);
     } catch (error) {
       const message =
-        error instanceof AppError ? error.message : "Unknown queue error";
+        error instanceof Error ? error.message : "Unknown queue error";
 
       //record the error
       await updateDeliveryQueueError(message, delivery.id, workerId);

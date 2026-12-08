@@ -266,7 +266,6 @@ export async function incrementRecoveryAttempt(
   return result.rowCount === 1;
 }
 
-// Transition delivery to REQUIRE_ATTENTION when recovery_attempts are exhausted while owned by the scheduler
 export async function markRecoveryExhausted(
   deliveryId: string,
   schedulerId: string,

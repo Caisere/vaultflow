@@ -5,6 +5,10 @@ import {
   webhookDeliveryQueue,
 } from "../queues/webhook.deliveries.queue";
 import {
+  confirmDeliveryJobQueued,
+  updateDeliveryQueueError,
+} from "../respositories/outbox.events.repository";
+import {
   getDeliveryStatus,
   incrementRecoveryAttempt,
   markRecoveryExhausted,
@@ -57,6 +61,7 @@ export async function sendWebhook(
   };
 }
 
+// retrieve job from bullmq queue
 export async function getExistingDeliveryJob(
   deliveryId: string,
 ): Promise<ExistingDeliveryJob | null> {
@@ -74,6 +79,7 @@ export async function getExistingDeliveryJob(
   };
 }
 
+// confirm if retrieved job can be re-queue
 async function canReenqueueDelivery(deliveryId: string): Promise<boolean> {
   const deliveryData = await getDeliveryStatus(deliveryId);
 
@@ -100,7 +106,7 @@ async function canReenqueueDelivery(deliveryId: string): Promise<boolean> {
   return true;
 }
 
-
+// check recovery_attempt count and mark as require_attention if max_recovery_attempt is exhausted
 async function tryClaimRecoveryAttempt(
   deliveryId: string,
   schedulerId: string,
@@ -123,6 +129,25 @@ async function tryClaimRecoveryAttempt(
   return true;
 }
 
+// queue, record success and failed action respectively
+async function runTrackedQueueAction(
+  deliveryId: string,
+  schedulerId: string,
+  action: () => Promise<void>,
+): Promise<void> {
+  try {
+    await action();
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Unknown queue error";
+    await updateDeliveryQueueError(message, deliveryId, schedulerId);
+    throw error;
+  }
+
+  await confirmDeliveryJobQueued(deliveryId, schedulerId);
+}
+
+// 
 export async function recoverDelivery(
   delivery: ClaimRecoverableDelivery,
   schedulerId: string,
@@ -140,7 +165,9 @@ export async function recoverDelivery(
         return;
       }
 
-      await addWebhookDeliveryJob(delivery.id);
+      await runTrackedQueueAction(delivery.id, schedulerId, () =>
+        addWebhookDeliveryJob(delivery.id),
+      );
       return;
     }
 
@@ -163,9 +190,11 @@ export async function recoverDelivery(
           return;
         }
 
-        await existing.job.retry("failed", {
-          resetAttemptsMade: true,
-        });
+        await runTrackedQueueAction(delivery.id, schedulerId, () =>
+          existing.job.retry("failed", {
+            resetAttemptsMade: true,
+          }),
+        );
 
         return;
 
@@ -175,7 +204,7 @@ export async function recoverDelivery(
         if (!(await canReenqueueDelivery(delivery.id))) {
           return;
         }
-        
+
         if (!(await tryClaimRecoveryAttempt(delivery.id, schedulerId))) {
           await existing.job.remove();
           return;
@@ -183,8 +212,10 @@ export async function recoverDelivery(
 
         await existing.job.remove();
 
-        await addWebhookDeliveryJob(delivery.id);
-        
+        await runTrackedQueueAction(delivery.id, schedulerId, () =>
+          addWebhookDeliveryJob(delivery.id),
+        );
+
         return;
     }
   } finally {
