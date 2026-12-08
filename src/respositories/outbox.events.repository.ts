@@ -231,7 +231,7 @@ export async function claimPendingDeliveries(
   const client = await pool.connect();
 
   try {
-    await client.query("COMMIT");
+    await client.query("BEGIN");
 
     const result = await client.query(
       `
@@ -280,7 +280,6 @@ export async function updateDeliveryQueueAttempt(
         queue_attempts = queue_attempts + 1
       WHERE id = $1
         AND queue_locked_by = $2
-        AND queue_locked_at IS NULL
       RETURNING id
     `,
     [deliveryId, workerId],
@@ -288,6 +287,7 @@ export async function updateDeliveryQueueAttempt(
 
   return result.rowCount;
 }
+// AND queue_locked_at IS NULL
 
 export async function updateDeliveryQueueError(
   message: string,

@@ -1,10 +1,19 @@
-import { bgJobConstants } from "../constants/background-job-names";
+import { env } from "../config/env";
 import { decryptSecret, generateWebhookSignature } from "../lib/webhook";
 import {
-  EnqueueDeliveriesJobDataType,
+  addWebhookDeliveryJob,
   webhookDeliveryQueue,
 } from "../queues/webhook.deliveries.queue";
-import { releaseDeliveryLock } from "../respositories/webhook.deliveries.repository";
+import {
+  confirmDeliveryJobQueued,
+  updateDeliveryQueueError,
+} from "../respositories/outbox.events.repository";
+import {
+  getDeliveryStatus,
+  incrementRecoveryAttempt,
+  markRecoveryExhausted,
+  releaseDeliveryLock,
+} from "../respositories/webhook.deliveries.repository";
 import {
   ClaimRecoverableDelivery,
   ExistingDeliveryJob,
@@ -52,6 +61,7 @@ export async function sendWebhook(
   };
 }
 
+// retrieve job from bullmq queue
 export async function getExistingDeliveryJob(
   deliveryId: string,
 ): Promise<ExistingDeliveryJob | null> {
@@ -69,38 +79,145 @@ export async function getExistingDeliveryJob(
   };
 }
 
+// confirm if retrieved job can be re-queue
+async function canReenqueueDelivery(deliveryId: string): Promise<boolean> {
+  const deliveryData = await getDeliveryStatus(deliveryId);
+
+  if (!deliveryData) {
+    return false;
+  }
+
+  if (
+    deliveryData.status === "DELIVERED" ||
+    deliveryData.status === "FAILED" ||
+    deliveryData.status === "REQUIRE_ATTENTION"
+  ) {
+    return false;
+  }
+
+  if (
+    deliveryData.status === "PROCESSING" &&
+    deliveryData.locked_at &&
+    deliveryData.locked_at > new Date(Date.now() - 60_000)
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+// check recovery_attempt count and mark as require_attention if max_recovery_attempt is exhausted
+async function tryClaimRecoveryAttempt(
+  deliveryId: string,
+  schedulerId: string,
+): Promise<boolean> {
+  const incremented = await incrementRecoveryAttempt(
+    deliveryId,
+    schedulerId,
+    env.max_recovery_attempts,
+  );
+
+  if (!incremented) {
+    await markRecoveryExhausted(
+      deliveryId,
+      schedulerId,
+      "Maximum recovery attempts exhausted",
+    );
+    return false;
+  }
+
+  return true;
+}
+
+// queue, record success and failed action respectively
+async function runTrackedQueueAction(
+  deliveryId: string,
+  schedulerId: string,
+  action: () => Promise<void>,
+): Promise<void> {
+  try {
+    await action();
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Unknown queue error";
+    await updateDeliveryQueueError(message, deliveryId, schedulerId);
+    throw error;
+  }
+
+  await confirmDeliveryJobQueued(deliveryId, schedulerId);
+}
+
+// 
 export async function recoverDelivery(
   delivery: ClaimRecoverableDelivery,
   schedulerId: string,
-) {
+): Promise<void> {
   try {
     const existing = await getExistingDeliveryJob(delivery.id);
 
-    if (existing && ["waiting", "delayed", "active"].includes(existing.state)) {
+    if (!existing) {
+      if (!(await canReenqueueDelivery(delivery.id))) {
+        return;
+      }
+
+      // Check & increment recovery_attempts right before enqueueing a missing job
+      if (!(await tryClaimRecoveryAttempt(delivery.id, schedulerId))) {
+        return;
+      }
+
+      await runTrackedQueueAction(delivery.id, schedulerId, () =>
+        addWebhookDeliveryJob(delivery.id),
+      );
       return;
     }
 
-    const jobData: EnqueueDeliveriesJobDataType = {
-      deliveryId: delivery.id,
-    };
+    switch (existing.state) {
+      case "waiting":
+      case "delayed":
+      case "active":
+      case "prioritized":
+      case "waiting-children":
+        return;
 
-    await webhookDeliveryQueue.add(
-      bgJobConstants.webhookDelivery.WEBHOOK_DELIVERY_QUEUE_NAME,
-      { jobData },
-      {
-        jobId: `webhook-delivery-${delivery.id}`,
-        attempts: 5,
-        backoff: {
-          type: "exponential",
-          delay: 2_000,
-        },
-        removeOnFail: false,
-        removeOnComplete: {
-          age: 24 * 60 * 60,
-          count: 10000,
-        },
-      },
-    );
+      case "failed":
+        if (!(await canReenqueueDelivery(delivery.id))) {
+          await existing.job.remove();
+          return;
+        }
+
+        if (!(await tryClaimRecoveryAttempt(delivery.id, schedulerId))) {
+          await existing.job.remove();
+          return;
+        }
+
+        await runTrackedQueueAction(delivery.id, schedulerId, () =>
+          existing.job.retry("failed", {
+            resetAttemptsMade: true,
+          }),
+        );
+
+        return;
+
+      case "completed":
+      case "unknown":
+      default:
+        if (!(await canReenqueueDelivery(delivery.id))) {
+          return;
+        }
+
+        if (!(await tryClaimRecoveryAttempt(delivery.id, schedulerId))) {
+          await existing.job.remove();
+          return;
+        }
+
+        await existing.job.remove();
+
+        await runTrackedQueueAction(delivery.id, schedulerId, () =>
+          addWebhookDeliveryJob(delivery.id),
+        );
+
+        return;
+    }
   } finally {
     await releaseDeliveryLock(delivery.id, schedulerId);
   }

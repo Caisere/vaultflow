@@ -1,7 +1,9 @@
+import { env } from "../config/env";
 import { pool } from "../lib/db";
 import {
   ClaimRecoverableDelivery,
   Delivery,
+  DeliveryStatus,
   IncrementDeliveryAttemptType,
   RecoverableDeliveries,
   WebhookDeliveryEndpointDetails,
@@ -23,7 +25,7 @@ export async function claimWebhookDelivery(
       AND (
         status = 'PENDING'
         OR (
-          status = 'PROCESSING AND locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
+          status = 'PROCESSING' AND locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
         )
       )
       AND (
@@ -51,7 +53,7 @@ export async function incrementDeliveryAttempt(
         AND locked_by = $2
         AND status = 'PROCESSING'
         AND attempt_count < $3
-      RETURNING id
+      RETURNING attempt_count
     `,
     [deliveryId, workerId, maxDeliveryCount],
   );
@@ -93,7 +95,7 @@ export async function markDeliveryAsSuccess(
     `
       UPDATE webhook_deliveries
       SET 
-        status = 'SUCCESS',
+        status = 'DELIVERED',
         last_response = $3,
         updated_at = NOW(),
         last_error = NULL,
@@ -137,6 +139,7 @@ export async function markDeliveryAsFailed(
   return result.rowCount === 1;
 }
 
+
 export async function scheduleDeliveryRetry(
   deliveryId: string,
   workerId: string,
@@ -172,7 +175,7 @@ export async function getRecoverableDeliveries(): Promise<
   const result = await pool.query<RecoverableDeliveries>(
     `
       SELECT id, status
-      FROM webhook_deleveries
+      FROM webhook_deliveries
       WHERE (
         status = 'PENDING'
         AND (
@@ -195,6 +198,7 @@ export async function getRecoverableDeliveries(): Promise<
 
 export async function claimRecoverableDeliveries(
   schedulerId: string,
+  maxRecoveryAttempts: number = env.max_recovery_attempts,
 ): Promise<ClaimRecoverableDelivery[]> {
   const result = await pool.query<ClaimRecoverableDelivery>(
     `
@@ -202,17 +206,21 @@ export async function claimRecoverableDeliveries(
         SELECT id
         FROM webhook_deliveries
         WHERE (
-          status = 'PENDING'
-          AND (
-            next_attempt_at IS NULL
-            OR next_attempt_at <= CURRENT_TIMESTAMP
+          (
+            status = 'PENDING'
+            AND (
+              next_attempt_at IS NULL
+              OR next_attempt_at <= CURRENT_TIMESTAMP
+            )
+          )
+          OR
+          (
+            status = 'PROCESSING'
+            AND locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
           )
         )
-        OR
-        (
-          status = 'PROCESSING'
-          AND locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
-        )
+        -- Skip deliveries that have already exhausted their recovery attempts
+        AND recovery_attempts < $2
         AND (
           queue_locked_at IS NULL
           OR queue_locked_at < CURRENT_TIMESTAMP - INTERVAL '1 minute'
@@ -223,19 +231,66 @@ export async function claimRecoverableDeliveries(
       )
       UPDATE webhook_deliveries AS wd
       SET
-        status = 'PENDING',
-        locked_at = NULL,
-        locked_by = NULL,
         queue_locked_by = $1,
         queue_locked_at = CURRENT_TIMESTAMP
       FROM candidates
       WHERE wd.id = candidates.id
-      RETURNING wd.id, wd.status 
+      RETURNING wd.id, wd.status, wd.recovery_attempts 
     `,
-    [schedulerId],
+    [schedulerId, maxRecoveryAttempts],
   );
 
   return result.rows;
+}
+
+export async function incrementRecoveryAttempt(
+  deliveryId: string,
+  schedulerId: string,
+  maxRecoveryAttempts: number,
+): Promise<boolean> {
+  const result = await pool.query(
+    `
+      UPDATE webhook_deliveries
+      SET
+        recovery_attempts = recovery_attempts + 1,
+        updated_at = NOW()
+      WHERE id = $1
+        AND queue_locked_by = $2
+        AND status IN ('PENDING', 'PROCESSING')
+        AND recovery_attempts < $3
+      RETURNING id
+    `,
+    [deliveryId, schedulerId, maxRecoveryAttempts],
+  );
+
+  return result.rowCount === 1;
+}
+
+export async function markRecoveryExhausted(
+  deliveryId: string,
+  schedulerId: string,
+  errorMessage: string,
+): Promise<boolean> {
+  const result = await pool.query(
+    `
+      UPDATE webhook_deliveries
+      SET
+        status = 'REQUIRE_ATTENTION',
+        last_error = $3,
+        updated_at = NOW(),
+        locked_at = NULL,
+        locked_by = NULL,
+        queue_locked_at = NULL,
+        queue_locked_by = NULL
+      WHERE id = $1
+        AND queue_locked_by = $2
+        AND status IN ('PENDING', 'PROCESSING')
+      RETURNING id
+    `,
+    [deliveryId, schedulerId, errorMessage],
+  );
+
+  return result.rowCount === 1;
 }
 
 export async function releaseDeliveryLock(
@@ -254,3 +309,19 @@ export async function releaseDeliveryLock(
     [deliveryId, schedulerId],
   );
 }
+
+export async function getDeliveryStatus(
+  deliveryId: string,
+): Promise<DeliveryStatus | null> {
+  const result = await pool.query<DeliveryStatus>(
+    `
+      SELECT id, status, locked_at
+      FROM webhook_deliveries
+      WHERE id = $1
+    `,
+    [deliveryId],
+  );
+
+  return result.rows[0] ?? null;
+}
+

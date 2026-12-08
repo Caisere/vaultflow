@@ -292,9 +292,25 @@ export type RecoverableDeliveries = {
   status: string;
 };
 
-export type ClaimRecoverableDelivery = RecoverableDeliveries;
+export type ClaimRecoverableDelivery = RecoverableDeliveries & {
+  recovery_attempts: number;
+};
 
 export type ExistingDeliveryJob = {
   job: Job;
   state: JobState | "unknown"; // waiting, delayed, active, completed, (failed, job not exist): enqueue
+};
+
+export type WebhookDeliveryStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "DELIVERED"
+  | "FAILED"
+  | "FLAGGED"
+  | "REQUIRE_ATTENTION";
+
+export type DeliveryStatus = {
+  id: string;
+  status: WebhookDeliveryStatus;
+  locked_at: Date;
 };

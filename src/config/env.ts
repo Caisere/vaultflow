@@ -54,5 +54,6 @@ export const env = {
   max_delivery_attempt: Number(
     checkRequiredEnvVariable("MAXIMUM_DELIVERY_ATTEMPT"),
   ),
+  max_recovery_attempts: Number(checkRequiredEnvVariable('MAXIMUM_RECOVERY_ATTEMPT')),
   webhook_encryption_key: checkRequiredEnvVariable("WEBHOOK_ENCRYPTION_KEY"),
 } as const;
