@@ -1,10 +1,12 @@
-import { bgJobConstants } from "../constants/background-job-names";
 import { decryptSecret, generateWebhookSignature } from "../lib/webhook";
 import {
-  EnqueueDeliveriesJobDataType,
+  addWebhookDeliveryJob,
   webhookDeliveryQueue,
 } from "../queues/webhook.deliveries.queue";
-import { releaseDeliveryLock } from "../respositories/webhook.deliveries.repository";
+import {
+  getDeliveryStatus,
+  releaseDeliveryLock,
+} from "../respositories/webhook.deliveries.repository";
 import {
   ClaimRecoverableDelivery,
   ExistingDeliveryJob,
@@ -69,38 +71,72 @@ export async function getExistingDeliveryJob(
   };
 }
 
+async function canReenqueueDelivery(deliveryId: string): Promise<boolean> {
+  const deliveryData = await getDeliveryStatus(deliveryId);
+
+  if (!deliveryData) {
+    return false;
+  }
+
+  if (deliveryData.status === "SUCCESS" || deliveryData.status === "FAILED") {
+    return false;
+  }
+
+  if (
+    deliveryData.status === "PROCESSING" &&
+    deliveryData.locked_at &&
+    deliveryData.locked_at > new Date(Date.now() - 60_000)
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
 export async function recoverDelivery(
   delivery: ClaimRecoverableDelivery,
   schedulerId: string,
-) {
+): Promise<void> {
   try {
     const existing = await getExistingDeliveryJob(delivery.id);
 
-    if (existing && ["waiting", "delayed", "active"].includes(existing.state)) {
+    if (!existing) {
+      if (!(await canReenqueueDelivery(delivery.id))) {
+        return;
+      }
+
+      await addWebhookDeliveryJob(delivery.id);
       return;
     }
 
-    const jobData: EnqueueDeliveriesJobDataType = {
-      deliveryId: delivery.id,
-    };
+    switch (existing.state) {
+      case "waiting":
+      case "delayed":
+      case "active":
+      case "prioritized":
+      case "waiting-children":
+        return;
 
-    await webhookDeliveryQueue.add(
-      bgJobConstants.webhookDelivery.WEBHOOK_DELIVERY_QUEUE_NAME,
-      { jobData },
-      {
-        jobId: `webhook-delivery-${delivery.id}`,
-        attempts: 5,
-        backoff: {
-          type: "exponential",
-          delay: 2_000,
-        },
-        removeOnFail: false,
-        removeOnComplete: {
-          age: 24 * 60 * 60,
-          count: 10000,
-        },
-      },
-    );
+      case "failed":
+        if (!(await canReenqueueDelivery(delivery.id))) {
+          await existing.job.remove();
+          return;
+        }
+        await existing.job.retry("failed", {
+          resetAttemptsMade: true,
+        });
+        return;
+
+      case "completed":
+      case "unknown":
+      default:
+        if (!(await canReenqueueDelivery(delivery.id))) {
+          return;
+        }
+        await existing.job.remove();
+        await addWebhookDeliveryJob(delivery.id);
+        return;
+    }
   } finally {
     await releaseDeliveryLock(delivery.id, schedulerId);
   }

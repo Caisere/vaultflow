@@ -20,6 +20,30 @@ export type EnqueueDeliveriesJobDataType = {
   deliveryId: string;
 };
 
+export async function addWebhookDeliveryJob(deliveryId: string): Promise<void> {
+  const jobData: EnqueueDeliveriesJobDataType = {
+    deliveryId,
+  };
+
+  await webhookDeliveryQueue.add(
+    bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME,
+    jobData,
+    {
+      jobId: `webhook-delivery-${deliveryId}`,
+      attempts: 5,
+      backoff: {
+        type: "exponential",
+        delay: 2000,
+      },
+      removeOnFail: false,
+      removeOnComplete: {
+        age: 24 * 60 * 60,
+        count: 10000,
+      },
+    },
+  );
+}
+
 export async function enqueueDeliveries(
   deliveries: Delivery[],
   workerId: string,
@@ -34,30 +58,8 @@ export async function enqueueDeliveries(
       continue;
     }
 
-    const jobData: EnqueueDeliveriesJobDataType = {
-      deliveryId: delivery.id,
-    };
-
     try {
-      await webhookDeliveryQueue.add(
-        bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME,
-        {
-          jobData,
-        },
-        {
-          jobId: `webhook-delivery-${delivery.id}`,
-          attempts: 5,
-          backoff: {
-            type: "exponential",
-            delay: 2000,
-          },
-          removeOnFail: false,
-          removeOnComplete: {
-            age: 24 * 60 * 60,
-            count: 10000,
-          },
-        },
-      );
+      await addWebhookDeliveryJob(delivery.id);
     } catch (error) {
       const message =
         error instanceof AppError ? error.message : "Unknown queue error";
@@ -68,7 +70,7 @@ export async function enqueueDeliveries(
       throw error;
     }
 
-    // redis acceppted the job, update the queued_at field
+    // redis accepted the job, update the queued_at field
     await confirmDeliveryJobQueued(delivery.id, workerId);
   }
 }

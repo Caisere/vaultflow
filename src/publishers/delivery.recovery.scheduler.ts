@@ -3,7 +3,6 @@ import { claimRecoverableDeliveries } from "../respositories/webhook.deliveries.
 import { recoverDelivery } from "../services/webhook.services";
 import { logger } from "../lib/logger";
 import { registerGracefulShutdown } from "../lib/helper";
-import { bullmqConnection } from "../lib/bullmq-connection";
 import { pool } from "../lib/db";
 
 const schedulerId = `webhook-recovery-${randomUUID()}`;

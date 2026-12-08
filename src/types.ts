@@ -298,3 +298,16 @@ export type ExistingDeliveryJob = {
   job: Job;
   state: JobState | "unknown"; // waiting, delayed, active, completed, (failed, job not exist): enqueue
 };
+
+export type WebhookDeliveryStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "SUCCESS"
+  | "FAILED"
+  | "FLAGGED";
+
+export type DeliveryStatus = {
+  id: string;
+  status: WebhookDeliveryStatus;
+  locked_at: Date
+};

@@ -24,7 +24,7 @@ logger.info(
 const workerId = `webhook-delivery-worker-${randomUUID()}`;
 const MAXIMUM_DELIVERY_ATTEMPTS = env.max_delivery_attempt;
 
-const webhookDeliveryWorker = new Worker(
+export const webhookDeliveryWorker = new Worker(
   bgJobConstants.webhookDelivery.WEBHOOK_DELIVERY_QUEUE_NAME,
   async (job: Job<EnqueueDeliveriesJobDataType>) => {
     if (job.name !== bgJobConstants.webhookDelivery.WEHBOOK_DELIVERY_JOB_NAME) {
@@ -82,21 +82,28 @@ const webhookDeliveryWorker = new Worker(
 
     const errorMessage =
       networkError ?? `Merchant endpoint returned HTTP ${result?.statusCode}`;
+    const responseBody = result?.body ?? "";
 
     const retryable =
-      errorMessage !== null || isRetryableStatus(result!.statusCode);
+      networkError !== null ||
+      (result !== null && isRetryableStatus(result.statusCode));
 
     if (!retryable || attempt.attempt_count >= MAXIMUM_DELIVERY_ATTEMPTS) {
       const failed = await markDeliveryAsFailed(
         deliveryId,
         workerId,
         errorMessage,
-        result!.body,
+        responseBody,
       );
 
       if (!failed) {
-        throw new AppError(500, "Could not mark delivery as failed");
+        throw new AppError(
+          500,
+          `Could not mark delivery with id: ${deliveryId} as failed`,
+        );
       }
+
+      return;
     }
 
     const retryDelay = calculateRetryDelay(attempt.attempt_count);
@@ -106,7 +113,7 @@ const webhookDeliveryWorker = new Worker(
       workerId,
       retryDelay,
       errorMessage,
-      result!.body,
+      responseBody,
     );
 
     if (!scheduled) {
