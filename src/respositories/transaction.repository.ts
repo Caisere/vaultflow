@@ -235,7 +235,7 @@ export async function getTransactionDetails(
 }
 
 export async function updateTransaction(
-  status: "REQUIRES_REVIEW" | "REJECTED",
+  status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED",
   transactionId: string,
   client: PoolClient,
 ) {
@@ -270,7 +270,7 @@ export async function updateTransaction(
 export async function updateTransactionProcessingAttempt(
   transactionId: string,
   processingAttemptId: string,
-  status: "REQUIRES_REVIEW" | "REJECTED",
+  status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED",
   client: PoolClient,
 ) {
   const attemptResult = await client.query(
@@ -297,7 +297,7 @@ export async function createOutboxEvent(
   payload: {
     event: string;
     transactionId: string;
-    status: "REQUIRES_REVIEW" | "REJECTED";
+    status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED";
   },
   client: PoolClient,
 ) {
