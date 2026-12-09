@@ -64,7 +64,50 @@ export async function handleRiskDecision(input: FinalizeRiskDecisionInput) {
   const { transactionId, processingAttemptId, decision } = input;
 
   if (decision === "APPROVE") {
-    return { shouldContinue: true };
+    const status = "APPROVED";
+
+    const eventType = "transaction.successful";
+
+    const client = await pool.connect();
+
+    try {
+      const transactionResult = await updateTransaction(
+        status,
+        transactionId,
+        client,
+      );
+
+      await updateTransactionProcessingAttempt(
+        transactionId,
+        processingAttemptId,
+        status,
+        client,
+      );
+
+      const payload: {
+        event: string;
+        transactionId: string;
+        status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED";
+      } = {
+        event: eventType,
+        transactionId,
+        status,
+      };
+
+      await createOutboxEvent(transactionResult.merchant_id, payload, client);
+
+      await client.query("COMMIT");
+
+      return {
+        shouldContinue: true,
+        status,
+      };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   if (decision !== "REVIEW" && decision !== "REJECT") {
