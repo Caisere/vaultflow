@@ -2,8 +2,7 @@ import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
 import {
   generateRiskAssessmentResults,
-  riskDecisionEventType,
-  riskDecisionStatus,
+  riskDecisionOutcome,
 } from "../lib/helper";
 import {
   createRiskAssessment,
@@ -68,8 +67,7 @@ export async function handleRiskDecision(input: FinalizeRiskDecisionInput) {
   const { transactionId, processingAttemptId, decision } = input;
 
   if (decision === "APPROVE") {
-    const { status } = riskDecisionStatus(decision);
-    const { eventType } = riskDecisionEventType(decision);
+    const { status, eventType } = riskDecisionOutcome(decision);
 
     const client = await pool.connect();
 
@@ -117,10 +115,7 @@ export async function handleRiskDecision(input: FinalizeRiskDecisionInput) {
     throw new AppError(400, `Unsupported risk decision: ${decision} `);
   }
 
-  // const status = decision === "REVIEW" ? "REQUIRES_REVIEW" : "REJECTED";
-  const { status } = riskDecisionStatus(decision);
-
-  const { eventType } = riskDecisionEventType(decision);
+  const { status, eventType } = riskDecisionOutcome(decision);
 
   const client = await pool.connect();
 

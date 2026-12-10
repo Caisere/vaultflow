@@ -10,9 +10,10 @@ import { env } from "../config/env";
 import { AppError } from "./appError";
 import {
   ApiKeyEnvironment,
+  Decisions,
   EvaluateTransactionRiskResult,
-  RiskDecisionEventTypeResponse,
-  RiskDecisionStatusResponse,
+  RiskDecision,
+  RiskDecisionOutcomeRecordKey,
 } from "../types";
 
 export function generateOtp(): string {
@@ -196,30 +197,52 @@ export function generateRiskEvaluated(
   return JSON.stringify(evaluatedRiskType);
 }
 
-export function riskDecisionStatus(
-  decision: "APPROVE" | "REVIEW" | "REJECT",
-): RiskDecisionStatusResponse {
-  const status =
-    decision === "REVIEW"
-      ? "REQUIRES_REVIEW"
-      : decision === "REJECT"
-        ? "REJECTED"
-        : "APPROVED";
+// export function riskDecisionStatus(
+//   decision: "APPROVE" | "REVIEW" | "REJECT",
+// ): RiskDecisionStatusResponse {
+//   const status =
+//     decision === "REVIEW"
+//       ? "REQUIRES_REVIEW"
+//       : decision === "REJECT"
+//         ? "REJECTED"
+//         : "APPROVED";
 
-  return { status };
-}
+//   return { status };
+// }
 
-export function riskDecisionEventType(
-  decision: "APPROVE" | "REVIEW" | "REJECT",
-): RiskDecisionEventTypeResponse {
-  const eventType =
-    decision === "REVIEW"
-      ? "transaction.requires_review"
-      : decision === "REJECT"
-        ? "transaction.rejected"
-        : "transaction.processing.requested";
+// export function riskDecisionEventType(
+//   decision: "APPROVE" | "REVIEW" | "REJECT",
+// ): RiskDecisionEventTypeResponse {
+//   const eventType =
+//     decision === "REVIEW"
+//       ? "transaction.requires_review"
+//       : decision === "REJECT"
+//         ? "transaction.rejected"
+//         : "transaction.processing.requested";
 
-  return { eventType };
+//   return { eventType };
+// }
+
+export const RISK_DECISION_OUTCOME: Record<
+  RiskDecisionOutcomeRecordKey,
+  Decisions
+> = {
+  APPROVE: {
+    status: "APPROVED",
+    eventType: "transaction.processing_requested",
+  },
+  REVIEW: {
+    status: "REQUIRES_REVIEW",
+    eventType: "transactions.requires_review",
+  },
+  REJECT: {
+    status: "REJECTED",
+    eventType: "transaction.rejected",
+  },
+} as const;
+
+export function riskDecisionOutcome(decision: RiskDecision) {
+  return RISK_DECISION_OUTCOME[decision];
 }
 
 export function generateRiskAssessmentResults(
