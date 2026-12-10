@@ -8,7 +8,13 @@ import crypto, {
 } from "node:crypto";
 import { env } from "../config/env";
 import { AppError } from "./appError";
-import { ApiKeyEnvironment, EvaluateTransactionRiskResult } from "../types";
+import {
+  ApiKeyEnvironment,
+  Decisions,
+  EvaluateTransactionRiskResult,
+  RiskDecision,
+  RiskDecisionOutcomeRecordKey,
+} from "../types";
 
 export function generateOtp(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
@@ -189,6 +195,54 @@ export function generateRiskEvaluated(
     .map((r) => r.ruleType);
 
   return JSON.stringify(evaluatedRiskType);
+}
+
+// export function riskDecisionStatus(
+//   decision: "APPROVE" | "REVIEW" | "REJECT",
+// ): RiskDecisionStatusResponse {
+//   const status =
+//     decision === "REVIEW"
+//       ? "REQUIRES_REVIEW"
+//       : decision === "REJECT"
+//         ? "REJECTED"
+//         : "APPROVED";
+
+//   return { status };
+// }
+
+// export function riskDecisionEventType(
+//   decision: "APPROVE" | "REVIEW" | "REJECT",
+// ): RiskDecisionEventTypeResponse {
+//   const eventType =
+//     decision === "REVIEW"
+//       ? "transaction.requires_review"
+//       : decision === "REJECT"
+//         ? "transaction.rejected"
+//         : "transaction.processing.requested";
+
+//   return { eventType };
+// }
+
+export const RISK_DECISION_OUTCOME: Record<
+  RiskDecisionOutcomeRecordKey,
+  Decisions
+> = {
+  APPROVE: {
+    status: "APPROVED",
+    eventType: "transaction.processing_requested",
+  },
+  REVIEW: {
+    status: "REQUIRES_REVIEW",
+    eventType: "transactions.requires_review",
+  },
+  REJECT: {
+    status: "REJECTED",
+    eventType: "transaction.rejected",
+  },
+} as const;
+
+export function riskDecisionOutcome(decision: RiskDecision) {
+  return RISK_DECISION_OUTCOME[decision];
 }
 
 export function generateRiskAssessmentResults(

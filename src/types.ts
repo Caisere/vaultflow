@@ -1,4 +1,5 @@
 import { Job, JobState } from "bullmq";
+import { RISK_DECISION_OUTCOME } from "./lib/helper";
 
 export type ApiResponse<T> = {
   success: boolean;
@@ -221,6 +222,22 @@ export type GetIdempotencyRecordResultType =
 export type CompleteIdempotencyRecordResultType = {
   status: string;
 };
+
+export type RiskDecisionOutcomeRecordKey = "REVIEW" | "REJECT" | "APPROVE";
+
+export type Decisions = {
+  status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED";
+  eventType: string;
+};
+
+export type RiskDecision = keyof typeof RISK_DECISION_OUTCOME;
+
+// export type RiskDecisionEventTypeResponse = {
+//   eventType:
+//     | "transaction.requires_review"
+//     | "transaction.rejected"
+//     | "transaction.processing.requested";
+// };
 
 export type GetTransactionDetails = {
   id: string;
