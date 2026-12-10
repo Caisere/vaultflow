@@ -222,6 +222,17 @@ export type CompleteIdempotencyRecordResultType = {
   status: string;
 };
 
+export type RiskDecisionStatusResponse = {
+  status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED";
+};
+
+export type RiskDecisionEventTypeResponse = {
+  eventType:
+    | "transaction.requires_review"
+    | "transaction.rejected"
+    | "transaction.processing.requested";
+};
+
 export type GetTransactionDetails = {
   id: string;
   status: "PENDING" | "PROCESSING" | "SUCCESS" | "FAILED" | "REQUIRES_REVIEW";

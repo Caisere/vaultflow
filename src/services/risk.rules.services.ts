@@ -1,6 +1,10 @@
 import { AppError } from "../lib/appError";
 import { pool } from "../lib/db";
-import { generateRiskAssessmentResults } from "../lib/helper";
+import {
+  generateRiskAssessmentResults,
+  riskDecisionEventType,
+  riskDecisionStatus,
+} from "../lib/helper";
 import {
   createRiskAssessment,
   createRiskAssessmentResult,
@@ -64,9 +68,8 @@ export async function handleRiskDecision(input: FinalizeRiskDecisionInput) {
   const { transactionId, processingAttemptId, decision } = input;
 
   if (decision === "APPROVE") {
-    const status = "APPROVED";
-
-    const eventType = "transaction.successful";
+    const { status } = riskDecisionStatus(decision);
+    const { eventType } = riskDecisionEventType(decision);
 
     const client = await pool.connect();
 
@@ -114,12 +117,10 @@ export async function handleRiskDecision(input: FinalizeRiskDecisionInput) {
     throw new AppError(400, `Unsupported risk decision: ${decision} `);
   }
 
-  const status = decision === "REVIEW" ? "REQUIRES_REVIEW" : "REJECTED";
+  // const status = decision === "REVIEW" ? "REQUIRES_REVIEW" : "REJECTED";
+  const { status } = riskDecisionStatus(decision);
 
-  const eventType =
-    decision === "REVIEW"
-      ? "transaction.requires_review"
-      : "transaction.rejected";
+  const { eventType } = riskDecisionEventType(decision);
 
   const client = await pool.connect();
 
@@ -140,7 +141,7 @@ export async function handleRiskDecision(input: FinalizeRiskDecisionInput) {
     const payload: {
       event: string;
       transactionId: string;
-      status: "REQUIRES_REVIEW" | "REJECTED";
+      status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED";
     } = {
       event: eventType,
       transactionId,
