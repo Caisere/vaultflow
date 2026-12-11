@@ -60,7 +60,7 @@ export async function claimOutboxEvents(
           locked_by = $1
       FROM available_events
       WHERE events.id = available_events.id
-      RETURNING events.id, events.event_type, events.payload, events.attempts, events.locked_by, events.retry_count`,
+      RETURNING events.id, events.event_type, events.payload, events.attempts, events.locked_by, events.retry_count, event.transaction_id`,
       [publisherId],
     );
 
