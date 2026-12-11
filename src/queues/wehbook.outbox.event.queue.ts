@@ -1,6 +1,6 @@
 import { Queue } from "bullmq";
 import { bgJobConstants } from "../constants/background-job-names";
-import { bullmqConnection } from "../lib/bullmq-connection";
+import { bullmqConnection, enqueueJob } from "../lib/bullmq-connection";
 import {
   claimOutboxEvents,
   markEventAsFailed,
@@ -45,25 +45,56 @@ export async function publishPendingOutboxEvents() {
       continue;
     }
 
-    const jobData = {
-      outboxEventId: event.id,
-    } satisfies PendingOutboxEventJobData;
-
     try {
-      await webhookOutboxEventQueue.add(
-        bgJobConstants.webhookOutboxEvent.WEBHOOK_OUTBOX_EVENT_JOB_NAME,
-        jobData,
-        {
-          jobId: `outbox-${event.id}`,
-          attempts: 5,
-          backoff: {
-            type: "exponential",
-            delay: 2000,
-          },
-          // removeOnComplete: true,
-          removeOnFail: false,
-        },
-      );
+      switch (event.event_type) {
+        case "transaction.processing_requested": {
+          const jobData = {
+            transactionId: event.transaction_id,
+          };
+
+          await enqueueJob<typeof jobData>({
+            jobQueue: webhookOutboxEventQueue,
+            jobName:
+              bgJobConstants.webhookOutboxEvent.WEBHOOK_OUTBOX_EVENT_JOB_NAME,
+            jobData,
+            options: {
+              jobId: `outbox-${event.transaction_id}`,
+              attempts: 5,
+              backoff: {
+                type: "exponential",
+                delay: 2000,
+              },
+              // removeOnComplete: true,
+              removeOnFail: false,
+            },
+          });
+        }
+        case "transaction.requires_review":
+        case "transaction.rejected": {
+          const jobData = {
+            outboxEventId: event.id,
+          } satisfies PendingOutboxEventJobData;
+
+          await enqueueJob<typeof jobData>({
+            jobQueue: webhookOutboxEventQueue,
+            jobName:
+              bgJobConstants.webhookOutboxEvent.WEBHOOK_OUTBOX_EVENT_JOB_NAME,
+            jobData,
+            options: {
+              jobId: `outbox-${event.id}`,
+              attempts: 5,
+              backoff: {
+                type: "exponential",
+                delay: 2000,
+              },
+              // removeOnComplete: true,
+              removeOnFail: false,
+            },
+          });
+        }
+        // default:
+        //   return;
+      }
 
       await markEventAsPublished(event.id, publisherId);
     } catch (error) {

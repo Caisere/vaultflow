@@ -269,6 +269,7 @@ export type PendingOutboxEvent = {
   attempts: number;
   retry_count: number;
   locked_by: string;
+  transaction_id: string;
 };
 
 export type RecordPublishAttemptType = Pick<
