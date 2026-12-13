@@ -1,6 +1,6 @@
 # VaultFlow
 
-Backend payment/transaction & webhook processing API built with TypeScript, Express, PostgreSQL, Redis, and BullMQ.
+A financial transaction & risk monitoring platform API built with TypeScript, Express, PostgreSQL, Redis, and BullMQ.
 
 ## Features
 
