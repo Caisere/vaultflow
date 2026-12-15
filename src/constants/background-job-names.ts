@@ -21,4 +21,10 @@ export const bgJobConstants = {
     WEBHOOK_DELIVERY_QUEUE_NAME: "webhook-delivery-queue",
     WEHBOOK_DELIVERY_JOB_NAME: "webhook-delivery-job",
   },
+  approvedTransaction: {
+    APPROVED_TRANSACTION_PROCESSOR_QUEUE_NAME:
+      "approved-transaction-processor-queue",
+    APPROVED_TRANSACTION_PROCESSOR_JOB_NAME:
+      "approved-transaction-processor-job",
+  },
 } as const;
