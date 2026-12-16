@@ -291,24 +291,3 @@ export async function updateTransactionProcessingAttempt(
   }
 
 }
-
-export async function createOutboxEvent(
-  merchantId: string,
-  payload: {
-    event: string;
-    transactionId: string;
-    status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED";
-  },
-  client: PoolClient,
-) {
-  await client.query(
-    `INSERT INTO outbox_events (
-        merchant_id,
-        transaction_id,
-        event_type,
-        payload
-      )
-      VALUES ($1, $2, $3, $4::jsonb)`,
-    [merchantId, payload.transactionId, payload.event, JSON.stringify(payload)],
-  );
-}

@@ -1,0 +1,1 @@
+CREATE INDEX idx_payment_attempts_transaction_id ON payment_attempts(transaction_id)

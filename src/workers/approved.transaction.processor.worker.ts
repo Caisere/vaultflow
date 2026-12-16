@@ -8,6 +8,7 @@ export const approvedTransactionProcessorWorker = new Worker(
   async (job: Job<{ transactionId: string }>) => {
     const { transactionId } = job.data;
     logger.info(transactionId);
+    
   },
   {
     connection: bullmqConnection,

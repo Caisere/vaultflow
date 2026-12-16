@@ -9,6 +9,8 @@ import { AppError } from "./appError";
 
 const algorithm = "aes-256-gcm";
 
+// use a central hkdfSync
+
 const encryptionKey = Buffer.from(env.webhook_encryption_key, "hex");
 
 export function excryptSecret(secret: string): string {

@@ -4,12 +4,12 @@ import {
   generateRiskAssessmentResults,
   riskDecisionOutcome,
 } from "../lib/helper";
+import { createOutboxEvent } from "../respositories/outbox.events.repository";
 import {
   createRiskAssessment,
   createRiskAssessmentResult,
 } from "../respositories/risk.rules.repository";
 import {
-  createOutboxEvent,
   updateTransaction,
   updateTransactionProcessingAttempt,
 } from "../respositories/transaction.repository";
