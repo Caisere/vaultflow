@@ -30,7 +30,7 @@ export type PendingOutboxEventJobData = {
 export async function publishPendingOutboxEvents() {
   const events = await claimOutboxEvents(publisherId);
 
-  console.log(events)
+  console.log(events);
   for (const event of events) {
     if (event.retry_count >= MAX_PUBLISH_ATTEMPT) {
       await markEventAsFailed(
@@ -75,7 +75,8 @@ export async function publishPendingOutboxEvents() {
           });
         }
         case "transaction.requires_review":
-        case "transaction.rejected": {
+        case "transaction.rejected":
+        case "transaction.successful": {
           const jobData = {
             outboxEventId: event.id,
           } satisfies PendingOutboxEventJobData;

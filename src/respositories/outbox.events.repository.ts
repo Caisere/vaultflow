@@ -12,6 +12,29 @@ import { env } from "../config/env";
 
 export const MAX_PUBLISH_ATTEMPT = env.outbox_maximum_publish_attempt;
 
+
+export async function createOutboxEvent(
+  merchantId: string,
+  payload: {
+    event: string;
+    transactionId: string;
+    status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED";
+  },
+  client: PoolClient,
+) {
+  await client.query(
+    `INSERT INTO outbox_events (
+        merchant_id,
+        transaction_id,
+        event_type,
+        payload
+      )
+      VALUES ($1, $2, $3, $4::jsonb)`,
+    [merchantId, payload.transactionId, payload.event, JSON.stringify(payload)],
+  );
+}
+
+
 export async function getPendingOutboxEvents(
   client: PoolClient,
 ): Promise<PendingOutboxEvent[]> {
