@@ -12,7 +12,6 @@ import {
 import { randomUUID } from "node:crypto";
 import { failedEventRetryDelay } from "../lib/helper";
 import { approvedTransactionProcessorQueue } from "./approved.transaction.processor.queue";
-import { logger } from "../lib/logger";
 
 const publisherId = `outbox-publisher-${randomUUID()}`;
 
@@ -29,8 +28,7 @@ export type PendingOutboxEventJobData = {
 
 export async function publishPendingOutboxEvents() {
   const events = await claimOutboxEvents(publisherId);
-
-  console.log(events);
+  
   for (const event of events) {
     if (event.retry_count >= MAX_PUBLISH_ATTEMPT) {
       await markEventAsFailed(
@@ -54,7 +52,6 @@ export async function publishPendingOutboxEvents() {
           const jobData = {
             transactionId: event.transaction_id,
           };
-          logger.info(jobData);
 
           await enqueueJob<typeof jobData>({
             jobQueue: approvedTransactionProcessorQueue,
