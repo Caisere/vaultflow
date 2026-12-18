@@ -2,13 +2,17 @@ import { Job, Worker } from "bullmq";
 import { bgJobConstants } from "../constants/background-job-names";
 import { bullmqConnection } from "../lib/bullmq-connection";
 import { logger } from "../lib/logger";
+import { startPaymentAttempt } from "../services/payment.services";
 
 export const approvedTransactionProcessorWorker = new Worker(
   bgJobConstants.approvedTransaction.APPROVED_TRANSACTION_PROCESSOR_QUEUE_NAME,
   async (job: Job<{ transactionId: string }>) => {
     const { transactionId } = job.data;
-    logger.info(transactionId);
-    
+    logger.info(`trnId: ${transactionId}`);
+
+    const paymentAttempt = await startPaymentAttempt({ transactionId });
+
+    logger.info(paymentAttempt);
   },
   {
     connection: bullmqConnection,

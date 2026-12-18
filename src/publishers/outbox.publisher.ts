@@ -14,6 +14,7 @@ async function startOutboxPublisher() {
     if (isShuttingDown || isPublishing) return;
 
     isPublishing = true;
+    // logger.info("outbox-publisher running");
     try {
       await publishPendingOutboxEvents();
     } catch (error) {
