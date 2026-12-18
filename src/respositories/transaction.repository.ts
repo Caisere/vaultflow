@@ -9,7 +9,6 @@ import {
   GetTransactionDetails,
 } from "../types";
 
-
 export async function getAuthenticateApiKey(
   keyIdentifier: string,
 ): Promise<AuthenticateApiKeyDBData> {
@@ -156,15 +155,18 @@ export async function updateTransactionStatus(
   client?: PoolClient,
 ) {
   const queryClient = client ? client : pool;
-  await queryClient.query(
+  const result = await queryClient.query(
     `
         UPDATE transactions
         SET status = $2,
-            updated_at = CURRENT_TIMESTAMP
+          updated_at = CURRENT_TIMESTAMP
         WHERE id = $1
+        RETURNING id, status, updated_at
       `,
     [transactionId, status],
   );
+
+  return result.rows[0];
 }
 
 export async function getTransactionProcessingAttempts(
@@ -289,5 +291,21 @@ export async function updateTransactionProcessingAttempt(
   if (attemptResult.rowCount !== 1) {
     throw new Error("Processing attempt could not be updated.");
   }
+}
 
+export async function getTransactionForUpdate(
+  client: PoolClient,
+  transactionId: string,
+): Promise<GetTransactionDetails | null> {
+  const result = await client.query<GetTransactionDetails>(
+    `
+      SELECT id, merchant_id, amount_minor, currency, status
+      FROM transactions
+      WHERE id = $1
+      FOR UPDATE
+    `,
+    [transactionId],
+  );
+
+  return result.rows[0] ?? null;
 }

@@ -241,7 +241,13 @@ export type RiskDecision = keyof typeof RISK_DECISION_OUTCOME;
 
 export type GetTransactionDetails = {
   id: string;
-  status: "PENDING" | "PROCESSING" | "SUCCESS" | "FAILED" | "REQUIRES_REVIEW";
+  status:
+    | "PENDING"
+    | "PROCESSING"
+    | "REQUIRES_REVIEW"
+    | "APPROVED"
+    | "SUCCESSFUL"
+    | "FAILED";
   merchant_id: string;
   customer_reference: string;
   amount_minor: number;
@@ -330,5 +336,22 @@ export type WebhookDeliveryStatus =
 export type DeliveryStatus = {
   id: string;
   status: WebhookDeliveryStatus;
+  locked_at: Date;
+};
+
+export type PaymentAttempt = {
+  id: string;
+  transaction_id: string;
+  attempt_number: number;
+  status: string;
+  idempotency_key: string;
+  started_at: Date;
+};
+
+export type ClaimPaymentAttempt = Pick<
+  PaymentAttempt,
+  "id" | "transaction_id" | "idempotency_key" | "attempt_number" | "status"
+> & {
+  locked_by: string;
   locked_at: Date;
 };

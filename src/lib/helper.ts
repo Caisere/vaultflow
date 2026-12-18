@@ -290,3 +290,10 @@ export async function registerGracefulShutdown(
   process.on("SIGTERM", () => void handleShutdown());
   process.on("SIGINT", () => void handleShutdown());
 }
+
+export function generatePaymentAttemptIdempotencyKey(
+  transactionId: string,
+  attemptNumber: number,
+): string {
+  return `payment:${transactionId}:${attemptNumber}`;
+}
