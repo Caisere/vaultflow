@@ -11,7 +11,7 @@ import {
 } from "../respositories/outbox.events.repository";
 import { randomUUID } from "node:crypto";
 import { failedEventRetryDelay } from "../lib/helper";
-import { approvedTransactionProcessorQueue } from "./approved.transaction.processor.queue";
+import { transactionProcessorQueue } from "./transaction.processor.queue";
 
 const publisherId = `outbox-publisher-${randomUUID()}`;
 
@@ -28,7 +28,7 @@ export type PendingOutboxEventJobData = {
 
 export async function publishPendingOutboxEvents() {
   const events = await claimOutboxEvents(publisherId);
-  
+
   for (const event of events) {
     if (event.retry_count >= MAX_PUBLISH_ATTEMPT) {
       await markEventAsFailed(
@@ -54,13 +54,13 @@ export async function publishPendingOutboxEvents() {
           };
 
           await enqueueJob<typeof jobData>({
-            jobQueue: approvedTransactionProcessorQueue,
+            jobQueue: transactionProcessorQueue,
             jobName:
-              bgJobConstants.approvedTransaction
-                .APPROVED_TRANSACTION_PROCESSOR_JOB_NAME,
+              bgJobConstants.transactionProcessor
+                .TRANSACTION_PROCESSOR_JOB_NAME,
             jobData,
             options: {
-              jobId: `outbox-${event.transaction_id}`,
+              jobId: `processing-trnx-${event.transaction_id}`,
               attempts: 5,
               backoff: {
                 type: "exponential",
@@ -70,10 +70,12 @@ export async function publishPendingOutboxEvents() {
               removeOnFail: false,
             },
           });
+          break;
         }
         case "transaction.requires_review":
         case "transaction.rejected":
-        case "transaction.successful": {
+        case "transaction.successful":
+        case "transaction.failed": {
           const jobData = {
             outboxEventId: event.id,
           } satisfies PendingOutboxEventJobData;
@@ -94,9 +96,11 @@ export async function publishPendingOutboxEvents() {
               removeOnFail: false,
             },
           });
+
+          break;
         }
-        // default:
-        //   return;
+        default:
+          throw new Error("Event processed an unfamiliar event_type");
       }
 
       await markEventAsPublished(event.id, publisherId);

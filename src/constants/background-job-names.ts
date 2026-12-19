@@ -15,16 +15,14 @@ export const bgJobConstants = {
   },
   webhookOutboxEvent: {
     WEBHOOK_OUTBOX_EVENT_QUEUE_NAME: "webhook-outbox-event-queue",
-    WEBHOOK_OUTBOX_EVENT_JOB_NAME: "webhook-outbox-even-job",
+    WEBHOOK_OUTBOX_EVENT_JOB_NAME: "webhook-outbox-event-job",
   },
   webhookDelivery: {
     WEBHOOK_DELIVERY_QUEUE_NAME: "webhook-delivery-queue",
     WEHBOOK_DELIVERY_JOB_NAME: "webhook-delivery-job",
   },
-  approvedTransaction: {
-    APPROVED_TRANSACTION_PROCESSOR_QUEUE_NAME:
-      "approved-transaction-processor-queue",
-    APPROVED_TRANSACTION_PROCESSOR_JOB_NAME:
-      "approved-transaction-processor-job",
+  transactionProcessor: {
+    TRANSACTION_PROCESSOR_QUEUE_NAME: "transaction-processor-queue",
+    TRANSACTION_PROCESSOR_JOB_NAME: "transaction-processor-job",
   },
 } as const;

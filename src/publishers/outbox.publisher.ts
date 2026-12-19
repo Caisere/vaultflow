@@ -1,9 +1,9 @@
 import { registerGracefulShutdown } from "../lib/helper";
 import { logger } from "../lib/logger";
-import { publishPendingOutboxEvents } from "../queues/wehbook.outbox.event.queue";
+import { publishPendingOutboxEvents } from "../queues/webhook.outbox.event.queue";
 
 let isPublishing = false;
-let isShuttingDown = false
+let isShuttingDown = false;
 
 async function startOutboxPublisher() {
   // Run immediately on startup.

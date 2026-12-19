@@ -2,7 +2,7 @@ import { Job, Worker } from "bullmq";
 import { bgJobConstants } from "../constants/background-job-names";
 import { bullmqConnection } from "../lib/bullmq-connection";
 import { logger } from "../lib/logger";
-import { PendingOutboxEventJobData } from "../queues/wehbook.outbox.event.queue";
+import { PendingOutboxEventJobData } from "../queues/webhook.outbox.event.queue";
 import {
   claimPendingDeliveries,
   claimPublishedOutboxEvent,
@@ -30,6 +30,8 @@ const processOutboxEventsWorker = new Worker(
 
     const event = await claimPublishedOutboxEvent(outboxEventId);
 
+    logger.info(event);
+
     if (!event) {
       throw new AppError(
         404,
@@ -43,8 +45,10 @@ const processOutboxEventsWorker = new Worker(
       event.event_type,
     );
 
+    logger.info(webhookEndpoints);
+
     if (webhookEndpoints.length === 0) {
-      throw new AppError(404, "No Webhook Endpoint found for this Event_Type");
+      throw new Error("No Webhook Endpoint found for this Event_Type");
     }
 
     const client = await pool.connect();

@@ -16,10 +16,16 @@ export async function createOutboxEvent(
   payload: {
     event: string;
     transactionId: string;
-    status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED";
+    status:
+      | "REQUIRES_REVIEW"
+      | "REJECTED"
+      | "APPROVED"
+      | "SUCCESSFUL"
+      | "FAILED";
+    reason?: string | null;
   },
   client: PoolClient,
-  available_at?: Date | null,
+  availableAt?: Date | null,
 ) {
   await client.query(
     `INSERT INTO outbox_events (
@@ -27,15 +33,17 @@ export async function createOutboxEvent(
         transaction_id,
         event_type,
         payload,
-        available_at
+        available_at,
+        last_error
       )
-      VALUES ($1, $2, $3, $4::jsonb, COALESCE($5, CURRENT_TIMESTAMP))`,
+      VALUES ($1, $2, $3, $4::jsonb, COALESCE($5, CURRENT_TIMESTAMP), $6)`,
     [
       merchantId,
       payload.transactionId,
       payload.event,
       JSON.stringify(payload),
-      available_at ?? null,
+      availableAt ?? null,
+      payload.reason ?? null,
     ],
   );
 }
@@ -208,10 +216,10 @@ export async function getSubscribedEndpoints(
     `
       SELECT 
         we.id,
-        ws.merchant_id
+        we.merchant_id
       FROM webhook_endpoints AS we
       INNER JOIN webhook_subscriptions AS ws 
-        ON ws.webhook_endpoints.id = we.id 
+        ON ws.webhook_endpoints_id = we.id 
       WHERE we.merchant_id = $1
         AND we.status = 'ACTIVE'
         AND ws.event_type = $2
