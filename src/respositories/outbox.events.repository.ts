@@ -16,7 +16,8 @@ export async function createOutboxEvent(
   payload: {
     event: string;
     transactionId: string;
-    status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED";
+    status: "REQUIRES_REVIEW" | "REJECTED" | "APPROVED" | "FAILED";
+    reason?: string | null;
   },
   client: PoolClient,
   available_at?: Date | null,
@@ -27,15 +28,17 @@ export async function createOutboxEvent(
         transaction_id,
         event_type,
         payload,
-        available_at
+        available_at,
+        last_error
       )
-      VALUES ($1, $2, $3, $4::jsonb, COALESCE($5, CURRENT_TIMESTAMP))`,
+      VALUES ($1, $2, $3, $4::jsonb, COALESCE($5, CURRENT_TIMESTAMP), $6)`,
     [
       merchantId,
       payload.transactionId,
       payload.event,
       JSON.stringify(payload),
       available_at ?? null,
+      payload.reason ?? null,
     ],
   );
 }

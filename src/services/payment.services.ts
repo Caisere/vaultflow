@@ -13,6 +13,14 @@ import {
 import { generatePaymentAttemptIdempotencyKey } from "../lib/helper";
 import { ClaimPaymentAttempt, PaymentAttempt } from "../types";
 import { logger } from "../lib/logger";
+import { env } from "../config/env";
+import { createOutboxEvent } from "../respositories/outbox.events.repository";
+import {
+  PaymentProcessor,
+  PaymentProcessorInterface,
+} from "../processors/payment.processor.interface";
+
+const MAX_PAYMENT_ATTEMPT = env.max_payment_attempt;
 
 type StartPaymentInput = {
   transactionId: string;
@@ -45,13 +53,44 @@ export async function startPaymentAttempt(input: StartPaymentInput) {
         input.transactionId,
       );
 
+      if (attemptCount >= MAX_PAYMENT_ATTEMPT) {
+        const updatedTransaction = await updateTransactionStatus(
+          transaction.id,
+          "FAILED",
+          client,
+        );
+
+        if (!updatedTransaction) {
+          throw new Error(
+            `Could not mark exhausted transaction payment attempt status to Failed for tnxId: ${transaction.id} and with attemptCount: ${attemptCount}`,
+          );
+        }
+
+        await createOutboxEvent(
+          transaction.merchant_id,
+          {
+            event: "transaction.failed",
+            status: "FAILED",
+            transactionId: transaction.id,
+            reason: "MAX_PAYMENT_ATTEMPTS_EXCEEDED",
+          },
+          client,
+        );
+
+        await client.query("COMMIT");
+
+        return {
+          status: "ATTEMPTS_EXHAUSTED" as const,
+        };
+      }
+
       const attemptNumber = attemptCount + 1;
       const idempotencyKey = generatePaymentAttemptIdempotencyKey(
         transaction.id,
         attemptNumber,
       );
 
-      logger.info({idempotencyKey})
+      logger.info({ idempotencyKey });
 
       paymentAttempt = await createPaymentAttempt(
         client,
@@ -135,4 +174,24 @@ export async function startPaymentAttempt(input: StartPaymentInput) {
   } finally {
     client.release();
   }
+}
+
+export async function processPayment(
+  processor: PaymentProcessorInterface,
+  transactionId: string,
+) {
+  const paymentAttempt = await startPaymentAttempt({ transactionId });
+
+  logger.info(paymentAttempt);
+
+  if (!paymentAttempt || "status" in paymentAttempt) {
+    return;
+  }
+
+  const result = await processor.processPayment({
+    transactionId: paymentAttempt.transaction.id,
+    amountMinor: paymentAttempt.transaction.amountMinor,
+    currency: paymentAttempt.transaction.currency,
+    idempotencyKey: paymentAttempt.paymentAttempt.idempotency_key,
+  });
 }
