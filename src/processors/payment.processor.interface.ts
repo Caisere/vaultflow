@@ -34,7 +34,7 @@ export class PaymentProcessor implements PaymentProcessorInterface {
   }) {
     return {
       status: "SUCCEEDED",
-      reference: "Payment successfully processed ",
+      reference: JSON.stringify(input),
     } satisfies PaymentResult;
   }
 }

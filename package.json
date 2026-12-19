@@ -11,7 +11,9 @@
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "outbox:publisher": "tsx src/publishers/outbox.publisher.ts",
-    "delivery:recovery:scheduler": "tsx src/publishers/delivery.recovery.scheduler.ts"
+    "delivery:recovery:scheduler": "tsx src/publishers/delivery.recovery.scheduler.ts",
+    "run:webhook:outbox": "tsx src/workers/webhook.outbox.event.worker.ts"
+
   },
   "keywords": [],
   "author": "",
@@ -19,7 +21,7 @@
   "packageManager": "pnpm@10.15.1",
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
-    "@scalar/express-api-reference": "^0.10.43",
+    "@scalar/express-api-reference": "^0.10.51",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.3.8",
     "cookie-parser": "^1.4.7",
