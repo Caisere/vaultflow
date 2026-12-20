@@ -252,7 +252,7 @@ export async function persistPaymentResult(
           : result.status === "UNKNOWN"
             ? "UNKNOWN"
             : "FAILED",
-      failureReason: result.status === "SUCCEEDED" ? "" : "",
+      failureReason: result.status === "SUCCEEDED" ? "" : result.reference,
       processorReference: result.status === "SUCCEEDED" ? result.reference : "",
     });
 
