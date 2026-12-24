@@ -13,7 +13,6 @@ import {
 } from "../respositories/payment.processor.respository";
 import { generatePaymentAttemptIdempotencyKey } from "../lib/helper";
 import { ClaimPaymentAttempt, PaymentAttempt } from "../types";
-import { logger } from "../lib/logger";
 import { env } from "../config/env";
 import { createOutboxEvent } from "../respositories/outbox.events.repository";
 import {
@@ -92,8 +91,6 @@ export async function startPaymentAttempt(input: StartPaymentInput) {
         attemptNumber,
       );
 
-      logger.info({ idempotencyKey });
-
       paymentAttempt = await createPaymentAttempt(
         client,
         transaction.id,
@@ -144,6 +141,7 @@ export async function startPaymentAttempt(input: StartPaymentInput) {
         );
       }
 
+      //TODO
       paymentAttempt = await claimPaymentAttempt(
         client,
         existingAttempt.id,
@@ -178,6 +176,64 @@ export async function startPaymentAttempt(input: StartPaymentInput) {
   }
 }
 
+function pesistPaymentTransactionDecision(
+  claim: {
+    transaction: {
+      id: string;
+      merchantId: string;
+      amountMinor: number;
+      currency: "NGN" | "USD";
+    };
+    paymentAttempt: ClaimPaymentAttempt;
+    workerId: string;
+    status?: undefined;
+  },
+  result: PaymentResult,
+) {
+  let transactionStatus:
+    | "SUCCESSFUL"
+    | "FAILED"
+    | "APPROVED"
+    | "REQUIRES_REVIEW";
+
+  let eventType:
+    | "transaction.successful"
+    | "transaction.failed"
+    | "transaction.processing.requested"
+    | "transaction.requires_review";
+
+  let availableAt: Date | null = null;
+
+  switch (result.status) {
+    case "SUCCEEDED":
+      ((transactionStatus = "SUCCESSFUL"),
+        (eventType = "transaction.successful"));
+      break;
+
+    case "RETRYABLE_FAILURE":
+      if (claim.paymentAttempt.attempt_number >= MAX_PAYMENT_ATTEMPT) {
+        transactionStatus = "FAILED";
+        eventType = "transaction.failed";
+      } else {
+        ((transactionStatus = "APPROVED"),
+          (eventType = "transaction.processing.requested"),
+          (availableAt = new Date(Date.now() + PAYMENT_RETRY_DELAY_MS)));
+      }
+      break;
+
+    case "PERMANENT_FAILURE":
+      ((transactionStatus = "FAILED"), (eventType = "transaction.failed"));
+      break;
+
+    case "UNKNOWN":
+      transactionStatus = "REQUIRES_REVIEW";
+      eventType = "transaction.requires_review";
+      break;
+  }
+
+  return { transactionStatus, eventType, availableAt };
+}
+
 export async function persistPaymentResult(
   claim: {
     transaction: {
@@ -207,41 +263,8 @@ export async function persistPaymentResult(
       );
     }
 
-    let transactionStatus:
-      | "SUCCESSFUL"
-      | "FAILED"
-      | "APPROVED"
-      | "REQUIRES_REVIEW";
-
-    let eventType: string;
-    let availableAt: Date | null = null;
-
-    switch (result.status) {
-      case "SUCCEEDED":
-        ((transactionStatus = "SUCCESSFUL"),
-          (eventType = "transaction.successful"));
-        break;
-
-      case "RETRYABLE_FAILURE":
-        if (claim.paymentAttempt.attempt_number >= MAX_PAYMENT_ATTEMPT) {
-          transactionStatus = "FAILED";
-          eventType = "transaction.failed";
-        } else {
-          ((transactionStatus = "APPROVED"),
-            (eventType = "transaction.processing.requested"),
-            (availableAt = new Date(Date.now() + PAYMENT_RETRY_DELAY_MS)));
-        }
-        break;
-
-      case "PERMANENT_FAILURE":
-        ((transactionStatus = "FAILED"), (eventType = "transaction.failed"));
-        break;
-
-      case "UNKNOWN":
-        transactionStatus = "REQUIRES_REVIEW";
-        eventType = "transaction.requires_review";
-        break;
-    }
+    const { transactionStatus, eventType, availableAt } =
+      pesistPaymentTransactionDecision(claim, result);
 
     const updatedAttempt = await updatePaymentAttempt(client, {
       attemptId: claim.paymentAttempt.id,
@@ -303,8 +326,6 @@ export async function processPayment(
 ) {
   const claim = await startPaymentAttempt({ transactionId });
 
-  logger.info({ claim: claim });
-
   if (!claim || "status" in claim) {
     return;
   }
@@ -315,8 +336,6 @@ export async function processPayment(
     currency: claim.transaction.currency,
     idempotencyKey: claim.paymentAttempt.idempotency_key,
   });
-
-  logger.info({ result: result });
 
   return persistPaymentResult(claim, result);
 }

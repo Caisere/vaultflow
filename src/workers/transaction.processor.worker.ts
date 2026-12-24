@@ -23,8 +23,6 @@ export const transactionProcessorWorker = new Worker(
       throw new Error("Transaction ID is required");
     }
 
-    logger.info(`trnId: ${transactionId}`);
-
     const result = await processPayment(paymentProcessor, transactionId);
     return result;
   },

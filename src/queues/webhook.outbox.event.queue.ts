@@ -70,6 +70,7 @@ export async function publishPendingOutboxEvents() {
               removeOnFail: false,
             },
           });
+          
           break;
         }
         case "transaction.requires_review":
