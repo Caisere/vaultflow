@@ -34,6 +34,7 @@ export class StimulatePaymentProcessor implements PaymentProcessorInterface {
     currency: string;
     idempotencyKey: string;
   }): Promise<PaymentResult> {
+    //TODO: plan to implement like real payment system that manages the payment and keep track of the payment life-cycle using the payment data supplied, and check for duplicate payment processing using the IdempotencyKey provided
     const { transactionId, amountMinor, currency, idempotencyKey } = input;
 
     logger.info({ input });

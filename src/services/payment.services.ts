@@ -13,7 +13,6 @@ import {
 } from "../respositories/payment.processor.respository";
 import { generatePaymentAttemptIdempotencyKey } from "../lib/helper";
 import { ClaimPaymentAttempt, PaymentAttempt } from "../types";
-import { logger } from "../lib/logger";
 import { env } from "../config/env";
 import { createOutboxEvent } from "../respositories/outbox.events.repository";
 import {
@@ -91,8 +90,6 @@ export async function startPaymentAttempt(input: StartPaymentInput) {
         transaction.id,
         attemptNumber,
       );
-
-      logger.info({ idempotencyKey });
 
       paymentAttempt = await createPaymentAttempt(
         client,
