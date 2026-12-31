@@ -14,7 +14,7 @@ export const createTransactionSchema = z.object({
 
 export const merchantTransactionIdParamsSchema = z.object({
   merchantId: z.uuid({ message: "Invalid merchant ID format" }),
-  transactionId: z.uuid({ message: "Invalid user ID format" }),
+  transactionId: z.uuid({ message: "Invalid transaction ID format" }),
 });
 
 export const merchantTransactionsParamsSchema = z.object({
