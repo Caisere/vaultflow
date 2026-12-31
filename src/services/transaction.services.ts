@@ -8,6 +8,8 @@ import {
   createIdempotencyRecord,
   createTransactionProcessingAttempts,
   createTransactionRecord,
+  fetchMerchantTransactionById,
+  fetchMerchantTransactions,
   getIdempotencyRecord,
   getTransactionDetails,
   getTransactionProcessingAttempts,
@@ -137,7 +139,7 @@ export async function claimTransaction(
       client,
     );
 
-    const processingAttemptId  = await createTransactionProcessingAttempts(
+    const processingAttemptId = await createTransactionProcessingAttempts(
       transactionId,
       workerId,
       nextAttempt,
@@ -195,4 +197,18 @@ export async function evaluateTransaction(
   }
 
   return results;
+}
+
+export async function getMerchantTransactions(merchantId: string) {
+  const transactions = await fetchMerchantTransactions(merchantId);
+}
+
+export async function getMerchantTransactionById(
+  merchantId: string,
+  transactionId: string,
+) {
+  const transaction = await fetchMerchantTransactionById(
+    merchantId,
+    transactionId,
+  );
 }

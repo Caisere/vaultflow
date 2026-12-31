@@ -309,3 +309,10 @@ export async function getTransactionForUpdate(
 
   return result.rows[0] ?? null;
 }
+
+export async function fetchMerchantTransactions(merchantId: string) {}
+
+export async function fetchMerchantTransactionById(
+  merchantId: string,
+  transactionId: string,
+) {}

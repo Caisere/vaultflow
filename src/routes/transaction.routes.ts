@@ -6,10 +6,16 @@ import {
   CreateTransactionRequestType,
   createTransactionSchema,
   merchantTransactionIdParamsSchema,
+  MerchantTransactionIdParamsType,
   merchantTransactionsParamsSchema,
+  MerchantTransactionsParamsType,
 } from "../validations/transaction.validation";
 import { validationErrorsFormat } from "../validations/merchant.validation";
-import { createTransaction } from "../services/transaction.services";
+import {
+  createTransaction,
+  getMerchantTransactionById,
+  getMerchantTransactions,
+} from "../services/transaction.services";
 import { validateParams } from "../middlewares/validate.params.middleware";
 
 export const publicTransactionRouters = Router();
@@ -61,6 +67,17 @@ merchantTransactionRouters.get(
   "/",
   validateParams(merchantTransactionsParamsSchema),
   async (req, res, next) => {
+    const { merchantId } = req.params as MerchantTransactionsParamsType;
+
+    const transactions = await getMerchantTransactions(merchantId);
+
+    res.status(200).json({
+      success: true,
+      message: "Merchants transactions retrieval successful",
+      data: {
+        transactions,
+      },
+    });
     try {
     } catch (error) {
       next(error);
@@ -73,6 +90,21 @@ merchantTransactionRouters.get(
   validateParams(merchantTransactionIdParamsSchema),
   async (req, res, next) => {
     try {
+      const { merchantId, transactionId } =
+        req.params as MerchantTransactionIdParamsType;
+
+      const transaction = await getMerchantTransactionById(
+        merchantId,
+        transactionId,
+      );
+
+      res.status(200).json({
+        success: true,
+        message: "Merchants transaction retrieval successful",
+        data: {
+          transaction,
+        },
+      });
     } catch (error) {
       next(error);
     }
