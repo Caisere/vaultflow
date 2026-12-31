@@ -5,9 +5,12 @@ import { idempotencyKeyMiddleware } from "../middlewares/idempotencyKey.middlewa
 import {
   CreateTransactionRequestType,
   createTransactionSchema,
+  merchantTransactionIdParamsSchema,
+  merchantTransactionsParamsSchema,
 } from "../validations/transaction.validation";
 import { validationErrorsFormat } from "../validations/merchant.validation";
 import { createTransaction } from "../services/transaction.services";
+import { validateParams } from "../middlewares/validate.params.middleware";
 
 export const publicTransactionRouters = Router();
 
@@ -54,15 +57,24 @@ publicTransactionRouters.post(
 
 export const merchantTransactionRouters = Router({ mergeParams: true });
 
-// merchantTransactionRouters.get("/", async (req, res, next) => {
-//   try {
-//   } catch (error) {
-//     next(error);
-//   }
-// });
-// merchantTransactionRouters.get("/:transactionId", async (req, res, next) => {
-//   try {
-//   } catch (error) {
-//     next(error);
-//   }
-// });
+merchantTransactionRouters.get(
+  "/",
+  validateParams(merchantTransactionsParamsSchema),
+  async (req, res, next) => {
+    try {
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+merchantTransactionRouters.get(
+  "/:transactionId",
+  validateParams(merchantTransactionIdParamsSchema),
+  async (req, res, next) => {
+    try {
+    } catch (error) {
+      next(error);
+    }
+  },
+);
